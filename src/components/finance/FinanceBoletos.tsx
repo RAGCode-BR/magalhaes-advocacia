@@ -20,7 +20,7 @@ import {
   fieldClass,
   selectClass,
 } from "@/lib/office-finance-data";
-import type { FinanceEntry } from "@/lib/office-finance";
+import { financeCents, type FinanceEntry } from "@/lib/office-finance";
 import { boletoPayer } from "@/lib/sicoob-boleto";
 import {
   boletoAction,
@@ -39,12 +39,10 @@ export function FinanceBoletos({
   userId,
   entries,
   clients,
-  onNewEntry,
 }: {
   userId: string;
   entries: FinanceEntry[];
   clients: { id: string; name: string }[];
-  onNewEntry: () => void;
 }) {
   const qc = useQueryClient();
   const [pages, setPages] = useState<BoletoCursor[]>([]);
@@ -78,8 +76,8 @@ export function FinanceBoletos({
         <div>
           <h2 className="text-lg font-semibold">Boletos Sicoob</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Emita a cobrança de um honorário em aberto, consulte a situação no banco e baixe o PDF
-            para entregar ao cliente.
+            Emita boletos avulsos ou vinculados a honorários, consulte a situação no banco e baixe o
+            PDF.
           </p>
         </div>
         <Button onClick={() => setForm("new")}>
@@ -105,26 +103,17 @@ export function FinanceBoletos({
           {!rows.length ? (
             <div className="space-y-3 p-6">
               <p>Nenhum boleto emitido pelo sistema.</p>
-              <p className="text-sm text-muted-foreground">
-                Primeiro cadastre o honorário com cliente, valor e vencimento em Lançamentos. Depois
-                selecione Novo boleto.
-              </p>
-              <Button variant="outline" onClick={onNewEntry}>
-                Cadastrar honorário
-              </Button>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="bg-muted/30">
                   <tr>
-                    {["Cliente / honorário", "Vencimento", "Valor", "Situação", "Ações"].map(
-                      (x) => (
-                        <th className="p-3" key={x}>
-                          {x}
-                        </th>
-                      ),
-                    )}
+                    {["Pagador / cobrança", "Vencimento", "Valor", "Situação", "Ações"].map((x) => (
+                      <th className="p-3" key={x}>
+                        {x}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -308,8 +297,8 @@ export function FinanceBoletos({
               </>
             )}
             <p className="text-xs text-muted-foreground">
-              A situação exibida é a última consulta ao banco. Emitir ou consultar o boleto não
-              marca o honorário como recebido.
+              A situação exibida é a última consulta ao banco. O recebimento é conferido na
+              conciliação bancária.
             </p>
           </DialogContent>
         </Dialog>
@@ -330,6 +319,11 @@ function BoletoForm({
   close: () => void;
   refresh: () => Promise<void>;
 }) {
+  const [mode, setMode] = useState<"standalone" | "linked">(
+    existing?.entry_id ? "linked" : "standalone",
+  );
+  const standalone = mode === "standalone";
+  const [standaloneId] = useState(() => existing?.id ?? crypto.randomUUID());
   const [entryId, setEntryId] = useState(existing?.entry_id ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -354,15 +348,15 @@ function BoletoForm({
         <DialogHeader>
           <DialogTitle>Emitir boleto Sicoob</DialogTitle>
           <DialogDescription>
-            Confira o honorário e os dados do pagador. Ao confirmar, a cobrança será registrada no
-            banco.
+            Confira o valor, o vencimento e os dados do pagador. Ao confirmar, a cobrança será
+            registrada no banco.
           </DialogDescription>
         </DialogHeader>
         <form
           className="space-y-4"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (busy || !entry) return;
+            if (busy || (!standalone && !entry)) return;
             setBusy(true);
             setError("");
             try {
@@ -375,18 +369,31 @@ function BoletoForm({
                   ),
                 ),
               );
-              const id = (await financeRpc("office_boleto_prepare", {
-                p_entry: entry.id,
-                p_payer: payer,
-                p_species: value("species"),
-              })) as unknown as string;
+              const common = { p_payer: payer, p_species: value("species") };
+              let id: string;
+              if (standalone) {
+                const amount = financeCents(value("amount"));
+                if (!amount)
+                  throw new Error("Informe um valor válido em reais, com até duas casas decimais.");
+                id = (await financeRpc("office_boleto_prepare_standalone", {
+                  ...common,
+                  p_id: standaloneId,
+                  p_amount_cents: amount,
+                  p_due_date: value("due"),
+                })) as unknown as string;
+              } else {
+                id = (await financeRpc("office_boleto_prepare", {
+                  ...common,
+                  p_entry: entry!.id,
+                })) as unknown as string;
+              }
               const result = await boletoAction("issue", id);
               await refresh();
               if (result?.state === "issued")
                 toast.success("Boleto registrado no Sicoob. Abra Detalhes para baixar o PDF.");
               else
                 toast.info(
-                  "Já existe uma solicitação para este honorário. Confira os detalhes do boleto.",
+                  "Já existe uma solicitação para este boleto. Consulte a situação em Detalhes.",
                 );
               close();
             } catch (err) {
@@ -401,36 +408,85 @@ function BoletoForm({
           }}
         >
           <label className={fieldClass}>
-            Honorário
+            Tipo de cobrança
             <select
-              required
               className={selectClass}
-              value={entryId}
+              value={mode}
               disabled={busy || !!existing}
-              onChange={(e) => setEntryId(e.target.value)}
+              onChange={(e) => {
+                setMode(e.target.value === "linked" ? "linked" : "standalone");
+                setError("");
+              }}
             >
-              <option value="">Selecione um honorário em aberto</option>
-              {available.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {clients.find((c) => c.id === e.client_id)?.name} · {e.description} ·{" "}
-                  {currency(e.amount_cents - e.settled_cents)} · {displayDate(e.due_date)}
-                </option>
-              ))}
+              <option value="standalone">Boleto avulso</option>
+              <option value="linked">Vincular a um honorário</option>
             </select>
           </label>
-          {!available.length && (
+          {standalone ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className={fieldClass}>
+                Valor (R$)
+                <Input
+                  name="amount"
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  required
+                  disabled={busy}
+                  defaultValue={
+                    existing ? (existing.amount_cents / 100).toFixed(2).replace(".", ",") : ""
+                  }
+                />
+              </label>
+              <label className={fieldClass}>
+                Vencimento
+                <Input
+                  name="due"
+                  type="date"
+                  min={isoToday()}
+                  required
+                  disabled={busy}
+                  defaultValue={existing?.due_date ?? ""}
+                />
+              </label>
+            </div>
+          ) : (
+            <label className={fieldClass}>
+              Honorário
+              <select
+                required
+                className={selectClass}
+                value={entryId}
+                disabled={busy || !!existing}
+                onChange={(e) => setEntryId(e.target.value)}
+              >
+                <option value="">Selecione um honorário em aberto</option>
+                {available.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {clients.find((c) => c.id === e.client_id)?.name} · {e.description} ·{" "}
+                    {currency(e.amount_cents - e.settled_cents)} · {displayDate(e.due_date)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {!standalone && !available.length && (
             <p className="text-sm">
               Cadastre um honorário com cliente e vencimento hoje ou futuro na aba Lançamentos.
             </p>
           )}
-          {entry && (
+          {(standalone || entry) && (
             <>
-              <div className="rounded-lg bg-muted/40 p-3 text-sm">
-                Cobrar <strong>{currency(entry.amount_cents - entry.settled_cents)}</strong> ·
-                vencimento <strong>{displayDate(entry.due_date)}</strong>. O valor corresponde ao
-                saldo em aberto desta parcela.
-              </div>
-              <div key={entry.id} className="grid gap-3 sm:grid-cols-2">
+              {!standalone && entry && (
+                <div className="rounded-lg bg-muted/40 p-3 text-sm">
+                  Cobrar <strong>{currency(entry.amount_cents - entry.settled_cents)}</strong> ·
+                  vencimento <strong>{displayDate(entry.due_date)}</strong>. O valor corresponde ao
+                  saldo em aberto desta parcela.
+                </div>
+              )}
+              <div
+                key={standalone ? "standalone" : entry?.id}
+                className="grid gap-3 sm:grid-cols-2"
+              >
                 {[
                   ["nome", "Nome do pagador", 50],
                   ["numeroCpfCnpj", "CPF / CNPJ", 18],
@@ -449,7 +505,7 @@ function BoletoForm({
                       disabled={busy}
                       defaultValue={
                         existing?.payer[key as keyof typeof existing.payer] ??
-                        (key === "nome" ? name : "")
+                        (key === "nome" && !standalone ? name : "")
                       }
                     />
                   </label>
@@ -487,7 +543,7 @@ function BoletoForm({
             <Button type="button" variant="outline" disabled={busy} onClick={close}>
               Fechar
             </Button>
-            <Button type="submit" disabled={busy || !entry}>
+            <Button type="submit" disabled={busy || (!standalone && !entry)}>
               {busy ? "Aguardando Sicoob…" : "Confirmar e emitir no Sicoob"}
             </Button>
           </div>

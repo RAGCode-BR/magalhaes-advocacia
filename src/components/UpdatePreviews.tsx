@@ -1890,6 +1890,14 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-boleto-avulso": () => (
+    <div aria-label="Prévia do formulário de boleto avulso" className="mx-auto max-w-sm space-y-2 rounded-xl border bg-card p-4 text-xs">
+      <strong>Novo boleto</strong>
+      <p className="rounded-md border p-2">Tipo de cobrança · Boleto avulso</p>
+      <div className="grid grid-cols-2 gap-2"><span>Valor · R$ 150,00</span><span>Vencimento · 15/12</span></div>
+      <p>Nome do pagador · Pessoa Exemplo</p>
+    </div>
+  ),
   "magalhaes-finance-scroll-fix": MagalhaesFinanceScrollFixPreview,
   "magalhaes-task-list-actions": () => (<PreviewGrid label="Ações na lista e arquivos dos clientes"><div className="rounded-xl border bg-background p-4 text-xs"><p className="mb-3 rounded border p-2">Arquivos do cliente</p><div className="grid grid-cols-3 gap-2"><strong>Processo de exemplo</strong><span className="rounded border p-2">Em andamento ▾</span><span className="rounded border p-2">Alta ▾</span></div><p className="mt-3">Anexos · Todos os remetentes</p></div></PreviewGrid>),
   "magalhaes-client-tabs": () => (<PreviewGrid label="Ficha simplificada de clientes"><div className="rounded-xl border bg-background p-4 text-xs"><p className="font-semibold">Dados do cliente</p><div className="mt-3 grid grid-cols-2 gap-2">{["Cadastro", "Datas importantes", "Referências", "Anotações", "Anexos", "Tarefas arquivadas"].map(name => <span key={name} className="rounded border p-2">{name}</span>)}</div></div></PreviewGrid>),

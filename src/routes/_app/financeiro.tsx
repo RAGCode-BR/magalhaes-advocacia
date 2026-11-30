@@ -756,10 +756,6 @@ function FinancePage({ userId }: { userId: string }) {
           userId={userId}
           entries={entries}
           clients={clients}
-          onNewEntry={() => {
-            setSection("entries");
-            setDraft({ id: crypto.randomUUID(), kind: "income" });
-          }}
         />
       )}
       {ledger.data && section === "history" && (

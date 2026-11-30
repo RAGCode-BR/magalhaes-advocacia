@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-boleto-avulso"
   | "magalhaes-finance-scroll-fix"
   | "magalhaes-proposal-trash"
   | "crm-free-columns"
@@ -101,6 +102,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-boleto-avulso-2026-11-30",
+    title: "Emissão de boleto avulso",
+    date: "2026-11-30",
+    preview: "magalhaes-boleto-avulso",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["Em Novo boleto, informe o pagador, o valor e o vencimento para emitir uma cobrança avulsa. Para cobrar um honorário em aberto, escolha Vincular a um honorário."],
+  },
   {
     id: "magalhaes-financeiro-rolagem-2026-11-25",
     title: "Financeiro sem áreas em branco e campos mais fáceis de preencher",

@@ -156,6 +156,7 @@ try {
     "20261117220000_contaazul_finance_import.sql",
     "20261117230000_finance_entry_recurrence.sql",
     "20261117233000_bank_settle_existing.sql",
+    "20261130120000_standalone_boletos.sql",
   ]) {
     await owner.query(await readFile(join(root, "supabase/migrations", filename), "utf8"));
   }

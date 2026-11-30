@@ -53,6 +53,42 @@ export async function testBoletos({ owner, admin, other, outsider, connection, c
   const conn = (
     await owner.query("SELECT connection_id FROM public.office_finance_boletos WHERE id=$1", [id])
   ).rows[0].connection_id;
+  const standaloneId = randomUUID();
+  const standaloneSql = "SELECT public.office_boleto_prepare_standalone($1,$2,$3,$4,'RC') AS id";
+  const args = [standaloneId, 2534, "2099-12-02", payer];
+  await assert.rejects(outsider.query(standaloneSql, args), { code: "42501" });
+  await assert.rejects(admin.query(standaloneSql, [id, ...args.slice(1)]), /vinculado/);
+  await assert.rejects(admin.query(standaloneSql, [standaloneId, 0, args[2], payer]), /valor/);
+  await assert.rejects(
+    admin.query(standaloneSql, [standaloneId, 2534, "2020-01-01", payer]),
+    /vencimento/,
+  );
+  const prepared = await Promise.all([admin, other].map((c) => c.query(standaloneSql, args)));
+  assert.ok(prepared.every((r) => r.rows[0].id === standaloneId));
+  const list = (await admin.query("SELECT public.office_boleto_list() AS data")).rows[0].data;
+  const standalone = list.find((b) => b.id === standaloneId);
+  assert.equal(list.length, 2);
+  assert.equal(standalone.entry_id, null);
+  assert.equal(standalone.client_name, payer.nome);
+  assert.equal(standalone.description, "Boleto avulso");
+  const standaloneClaims = await Promise.all(
+    [importer, importer2].map((c) =>
+      c.query("SELECT public.office_boleto_claim($1,$2) AS data", [standaloneId, conn]),
+    ),
+  );
+  assert.equal(standaloneClaims.filter((r) => r.rows[0].data.claimed).length, 1);
+  const intent = standaloneClaims.find((r) => r.rows[0].data.claimed).rows[0].data.boleto;
+  assert.equal(intent.amount_cents, 2534);
+  await importer.query("SELECT public.office_boleto_finish($1,$2,'uncertain','{}','Timeout')", [
+    standaloneId,
+    intent.lease,
+  ]);
+  await admin.query(standaloneSql, args);
+  assert.equal(
+    (await importer.query("SELECT public.office_boleto_claim($1,$2) AS data", [standaloneId, conn]))
+      .rows[0].data.claimed,
+    false,
+  );
   const claims = await Promise.all(
     [importer, importer2].map((c) =>
       c.query("SELECT public.office_boleto_claim($1,$2) data", [id, conn]),

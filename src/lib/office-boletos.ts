@@ -3,7 +3,7 @@ import { financeRpc } from "./office-finance-data";
 import type { BoletoPayer } from "./sicoob-boleto";
 export type OfficeBoleto = {
   id: string;
-  entry_id: string;
+  entry_id: string | null;
   reference: string;
   amount_cents: number;
   due_date: string;
