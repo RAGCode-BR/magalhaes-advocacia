@@ -73,6 +73,19 @@ describe("office finance", () => {
     expect(() => financeOrderTotal([{ quantity: 1, unit_cents: 100 }], -1)).toThrow();
     expect(() => financeOrderTotal([], 0)).toThrow();
   });
+  it("records the full Brazilian-formatted amount on a single due date", () => {
+    for (const input of ["2.650,00", "R$ 2.650,00", "2.650", "2650", "2650,00", "2650.00"]) {
+      expect(financeInstallments(financeCents(input), 1, "2026-12-01")).toEqual([
+        { installment: 1, installment_count: 1, amount_cents: 265000, due_date: "2026-12-01" },
+      ]);
+    }
+    expect(financeCents("21.474.836,47")).toBe(2147483647);
+    expect(financeCents("1.234,5")).toBe(123450);
+    for (const input of ["", "0,00", "21.474.836,48", "26.50,00", "2,650.00", "2.650,001"]) {
+      expect(() => financeInstallments(financeCents(input), 1, "2026-12-01")).toThrow(/valor total/);
+    }
+  });
+
   it("allocates every cent and preserves the original day when possible", () => {
     const rows = financeInstallments(financeCents("100,00"), 3, "2026-01-31");
     expect(rows.map((row) => row.amount_cents)).toEqual([3334, 3333, 3333]);

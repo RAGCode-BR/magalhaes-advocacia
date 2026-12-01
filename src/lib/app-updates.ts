@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-valor-avulso"
   | "magalhaes-conferencia-conta-azul"
   | "magalhaes-client-person-type"
   | "magalhaes-boleto-avulso"
@@ -104,6 +105,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-valor-avulso-2026-12-01",
+    title: "Valor integral em lançamentos avulsos",
+    date: "2026-12-01",
+    preview: "magalhaes-valor-avulso",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["Ao registrar uma receita ou despesa, você pode digitar o valor com ponto de milhar e vírgula nos centavos. O tipo Avulso gera um único lançamento pelo valor total."],
+  },
   {
     id: "magalhaes-cadastro-pf-pj-2026-12-01",
     title: "Cadastro de pessoa física e jurídica",

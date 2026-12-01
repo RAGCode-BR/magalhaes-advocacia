@@ -1008,7 +1008,7 @@ function EntryDialog({ draft, clients, tasks, registers, today, close, refresh }
               <Input name="competence" required type="date" value={competence} onChange={(event) => setCompetence(event.target.value)} />
             </label>
             <label className={fieldClass}>
-              Primeiro vencimento
+              {launchMode === "single" ? "Vencimento" : "Primeiro vencimento"}
               <Input name="due" required type="date" value={due} onChange={(event) => setDue(event.target.value)} />
             </label>
           </div>

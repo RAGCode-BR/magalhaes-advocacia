@@ -46,13 +46,18 @@ export type FinanceSettlement = {
 };
 
 export function financeCents(value: string) {
-  const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
+  const reais = value.trim().replace(/^R\$\s*/i, "");
+  const grouped = /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(reais);
+  const normalized = grouped ? reais.replace(/\./g, "") : reais;
+  const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(normalized);
   if (!match) return 0;
   const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
   return cents <= 2147483647 ? cents : 0;
 }
 
 export function financeInstallments(cents: number, count: number, dueDate: string) {
+  if (!Number.isInteger(cents) || cents < 1 || cents > 2147483647)
+    throw new Error("Informe um valor total válido e maior que zero.");
   if (!Number.isInteger(count) || count < 1 || count > 120 || cents < count) {
     throw new Error("Informe de 1 a 120 parcelas com pelo menos R$ 0,01 cada.");
   }

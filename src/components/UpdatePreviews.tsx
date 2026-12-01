@@ -1890,6 +1890,15 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-valor-avulso": () => (
+    <PreviewGrid label="Exemplo de receita avulsa">
+      <div className="rounded-xl border bg-background p-4 text-xs">
+        <strong>Nova receita · Avulso</strong>
+        <p className="mt-3">Valor total em R$</p>
+        <p className="mt-1 rounded border p-2">1.250,00</p>
+      </div>
+    </PreviewGrid>
+  ),
   "magalhaes-conferencia-conta-azul": () => (
     <div aria-label="Exemplo de recebimento com tarifa" className="mx-auto max-w-sm space-y-2 rounded-xl border bg-card p-4 text-xs">
       <strong>Contas a receber · Detalhes da baixa</strong>
