@@ -142,6 +142,7 @@ export function buildContaAzulPlan(books, audit) {
             interest_cents: Math.abs(cents(m.P)),
             fine_cents: Math.abs(cents(m.Q)),
             discount_cents: Math.abs(cents(m.R)),
+            fee_cents: Math.abs(cents(m.S)),
             settled_on: date(m.A),
             account_name: clean(m.J) || null,
             payment_method: paymentMethod(clean(m.K)),
@@ -149,11 +150,11 @@ export function buildContaAzulPlan(books, audit) {
             source_key: `movement:${sourceRow}`,
             source_data: m,
           };
-          assert.equal(cents(m.S), 0, "Tarifa na baixa exige análise adicional");
+
           assert(s.principal_cents > 0 && s.amount_cents > 0);
           assert.equal(
             s.amount_cents,
-            s.principal_cents + s.interest_cents + s.fine_cents - s.discount_cents,
+            s.principal_cents + s.interest_cents + s.fine_cents - s.discount_cents - s.fee_cents,
           );
           paid.push(s);
           settlements.push(s);

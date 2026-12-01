@@ -199,6 +199,7 @@ export async function importContaAzul(db, plan, { reuseAccountId = null, adminId
       interest_cents: s.interest_cents,
       fine_cents: s.fine_cents,
       discount_cents: s.discount_cents,
+      fee_cents: s.fee_cents,
       settled_on: s.settled_on,
       account_id,
       payment_method: s.payment_method,

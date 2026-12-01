@@ -33,6 +33,7 @@ import {
   financeSettlementAmounts,
   type FinanceEntry,
   type FinanceKind,
+  isSupersededImport,
   type FinanceSettlement,
   type FinanceAccount,
   type FinanceRegister,
@@ -193,7 +194,7 @@ function FinancePage({ userId }: { userId: string }) {
   const selected = entries.find((entry) => entry.id === selectedId);
   const attachmentEntry = entries.find((entry) => entry.id === attachmentId);
   const today = isoToday();
-  const kindEntries = entries.filter((entry) => entry.kind === kind);
+  const kindEntries = entries.filter((entry) => entry.kind === kind && !isSupersededImport(entry));
   const clientNames = new Map(clients.map((client) => [client.id, client.name]));
   const planCodes = new Map(
     (ledger.data?.registers ?? [])
@@ -1282,12 +1283,13 @@ function EntryDetails({
                     <span className="ml-2 text-muted-foreground">
                       {accounts.find((account) => account.id === item.account_id)?.name}
                     </span>
-                    {(!!item.interest_cents || !!item.fine_cents || !!item.discount_cents) && (
+                    {(!!item.interest_cents || !!item.fine_cents || !!item.discount_cents || !!item.fee_cents) && (
                       <p className="text-xs text-muted-foreground">
                         Principal {currency(item.principal_cents ?? item.amount_cents)} · Juros{" "}
                         {currency(item.interest_cents ?? 0)} · Multa{" "}
                         {currency(item.fine_cents ?? 0)} · Desconto{" "}
                         {currency(item.discount_cents ?? 0)}
+                        {!!item.fee_cents && <> · Tarifa {currency(item.fee_cents)}</>}
                       </p>
                     )}
                     {item.source_reconciled && (

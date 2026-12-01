@@ -1890,6 +1890,14 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-conferencia-conta-azul": () => (
+    <div aria-label="Exemplo de recebimento com tarifa" className="mx-auto max-w-sm space-y-2 rounded-xl border bg-card p-4 text-xs">
+      <strong>Contas a receber · Detalhes da baixa</strong>
+      <p>Valor da parcela · R$ 100,00</p>
+      <p>Tarifa · R$ 2,00</p>
+      <p className="border-t pt-2 font-medium">Valor recebido · R$ 98,00</p>
+    </div>
+  ),
   "magalhaes-boleto-avulso": () => (
     <div aria-label="Prévia do formulário de boleto avulso" className="mx-auto max-w-sm space-y-2 rounded-xl border bg-card p-4 text-xs">
       <strong>Novo boleto</strong>

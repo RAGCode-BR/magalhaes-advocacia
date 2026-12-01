@@ -37,6 +37,18 @@ describe("Conta Azul import plan", () => {
     });
     expect(buildContaAzulPlan(books, audit).batchId).toBe(p.batchId);
   });
+  it("preserves the principal and deducts the collection fee from received cash", () => {
+    const { books, audit } = contaAzulFixture();
+    books[2].rows[3].S = "3.39";
+    books[2].rows[3].L = "41.61";
+    books[0].rows[1].S = "66.61";
+    const plan = buildContaAzulPlan(books, audit);
+    expect(plan.settlements[0]).toMatchObject({
+      amount_cents: 4161, principal_cents: 4000, interest_cents: 500, fee_cents: 339,
+    });
+    expect(plan.summary.totals.income.pending).toBe(3000);
+  });
+
   it("fails closed for changed files, unconsumed or reused rows, or money that does not balance", () => {
     {
       const { books, audit } = contaAzulFixture();

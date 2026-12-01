@@ -1,3 +1,4 @@
+import { isSupersededImport } from "@/lib/office-finance";
 import { useQuery } from "@tanstack/react-query";
 import { financeRows, type OfficeFinanceData } from "@/lib/office-finance-data";
 
@@ -30,7 +31,7 @@ export function FinanceImportStatus({
   const batch = query.data?.find((b) => b.status === "applied");
   if (!batch) return null;
   const unlinked = ledger.entries.filter(
-    (e) => e.import_batch_id === batch.id && e.kind === "income" && !e.client_id,
+    (e) => e.import_batch_id === batch.id && e.kind === "income" && !e.client_id && !isSupersededImport(e),
   ).length;
   return (
     <details className="rounded-xl border bg-card px-4 py-3 text-sm">

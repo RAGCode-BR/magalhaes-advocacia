@@ -40,6 +40,7 @@ export type FinanceSettlement = {
   interest_cents?: number;
   fine_cents?: number;
   discount_cents?: number;
+  fee_cents?: number;
   source_reconciled?: boolean;
   import_batch_id?: string | null;
 };
@@ -103,6 +104,10 @@ export function financeRecurrences(options: {
     amount_cents: cents, due_date: date,
     competence_date: advance(competenceDate, index), recurrence_frequency: frequency,
   }));
+}
+
+export function isSupersededImport(entry: FinanceEntry) {
+  return Boolean(entry.import_batch_id && entry.cancelled_at && entry.source_status === "Substituído no Conta Azul");
 }
 
 export function financeStatus(entry: FinanceEntry, today: string) {

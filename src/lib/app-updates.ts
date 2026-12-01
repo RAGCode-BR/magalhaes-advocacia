@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-conferencia-conta-azul"
   | "magalhaes-boleto-avulso"
   | "magalhaes-finance-scroll-fix"
   | "magalhaes-proposal-trash"
@@ -102,6 +103,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-conferencia-conta-azul-2026-12-01",
+    title: "Contas a pagar e a receber conferidas com o Conta Azul",
+    date: "2026-12-01",
+    preview: "magalhaes-conferencia-conta-azul",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["As listas mostram as parcelas atuais da conferência de 1º de dezembro. Parcelamentos substituídos ficam registrados no histórico. Nos detalhes de uma baixa com tarifa, é possível conferir o valor descontado."],
+  },
   {
     id: "magalhaes-boleto-avulso-2026-11-30",
     title: "Emissão de boleto avulso",
