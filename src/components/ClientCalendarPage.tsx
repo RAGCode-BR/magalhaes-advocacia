@@ -60,9 +60,12 @@ function ClientQuickPanel({ client }: { client: Client }) {
             <TabsContent value="client" className="space-y-4 pt-2">
               <dl className="grid gap-4 rounded-xl border p-4 text-sm sm:grid-cols-2">
                 {[
-                  ["Razão social", client.legal_name],
-                  ["Nome fantasia", client.trade_name],
-                  ["CNPJ", client.cnpj],
+                  ...(client.person_type === "individual" || client.cpf ? [
+                    ["Tipo de pessoa", "Pessoa física"], ["Nome completo", client.name], ["CPF", client.cpf],
+                  ] : [
+                    ["Tipo de pessoa", client.person_type === "company" ? "Pessoa jurídica" : null],
+                    ["Razão social", client.legal_name], ["Nome fantasia", client.trade_name], ["CNPJ", client.cnpj],
+                  ]),
                   ["Responsável", client.responsible],
                   ["Telefone", client.phone],
                   ["E-mail", client.email],

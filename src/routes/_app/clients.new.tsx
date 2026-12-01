@@ -1,3 +1,5 @@
+import { ClientRegistrationFields } from "@/components/ClientRegistrationFields";
+import { registrationFromClient, registrationPayload } from "@/lib/client-registration";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,15 +21,7 @@ function NewClientPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [saving, setSaving] = useState(false);
-  const [cnpj, setCnpj] = useState("");
-  const [legalName, setLegalName] = useState("");
-  const [tradeName, setTradeName] = useState("");
-  const [stateRegistration, setStateRegistration] = useState("");
-  const [municipalRegistration, setMunicipalRegistration] = useState("");
-  const [address, setAddress] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [responsible, setResponsible] = useState("");
+  const [draft, setDraft] = useState(() => registrationFromClient());
   const [color, setColor] = useState("#1e3a8a");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -44,9 +38,11 @@ function NewClientPage() {
   }, [avatarFile]);
 
   const save = async () => {
-    const name = tradeName.trim() || legalName.trim();
-    if (!name) {
-      toast.error("Preencha o Nome fantasia ou a Razão social.");
+    let registration: ReturnType<typeof registrationPayload>;
+    try {
+      registration = registrationPayload(draft);
+    } catch (error) {
+      toast.error((error as Error).message);
       return;
     }
 
@@ -54,16 +50,7 @@ function NewClientPage() {
     const { data: newClient, error } = await supabase
       .from("clients")
       .insert({
-        name,
-        cnpj: cnpj || null,
-        legal_name: legalName || null,
-        trade_name: tradeName || null,
-        state_registration: stateRegistration || null,
-        municipal_registration: municipalRegistration || null,
-        address: address || null,
-        phone: phone || null,
-        email: email || null,
-        responsible: responsible || null,
+        ...registration,
         color,
         created_by: user?.id,
       })
@@ -85,8 +72,9 @@ function NewClientPage() {
 
       if (uploadError) {
         setSaving(false);
-        toast.error(`Cliente cadastrado, mas não foi possível enviar o logo: ${uploadError.message}`);
+        toast.error(`Cliente cadastrado, mas não foi possível enviar a imagem: ${uploadError.message}`);
         queryClient.invalidateQueries({ queryKey: ["clients"] });
+        navigate({ to: "/clients/$clientId/edit", params: { clientId: newClient.id } });
         return;
       }
 
@@ -97,8 +85,9 @@ function NewClientPage() {
 
       if (avatarError) {
         setSaving(false);
-        toast.error(`Cliente cadastrado, mas não foi possível vincular o logo: ${avatarError.message}`);
+        toast.error(`Cliente cadastrado, mas não foi possível vincular a imagem: ${avatarError.message}`);
         queryClient.invalidateQueries({ queryKey: ["clients"] });
+        navigate({ to: "/clients/$clientId/edit", params: { clientId: newClient.id } });
         return;
       }
     }
@@ -120,7 +109,7 @@ function NewClientPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Novo cliente</h1>
           <p className="text-sm text-muted-foreground">
-            Cadastre os dados comerciais e de contato do cliente.
+            Cadastre os dados de identificação, contato e endereço.
           </p>
         </div>
       </header>
@@ -128,7 +117,7 @@ function NewClientPage() {
       <Card className="p-6">
         <div className="space-y-6">
           <section className="space-y-3">
-            <Field label="Logo do cliente">
+            <Field label="Imagem do cliente">
               <div className="space-y-2">
                 <Label
                   htmlFor="new-client-avatar"
@@ -138,7 +127,7 @@ function NewClientPage() {
                     <ImageUp className="h-5 w-5" />
                   </span>
                   <span className="flex flex-col">
-                    <span className="font-medium">Enviar logo do cliente</span>
+                    <span className="font-medium">Enviar imagem do cliente</span>
                     <span className="text-xs font-normal text-muted-foreground">
                       PNG, JPG ou WebP
                     </span>
@@ -155,7 +144,7 @@ function NewClientPage() {
                   <div className="flex items-center gap-3 rounded-md border bg-muted/30 p-2">
                     <img
                       src={avatarPreview}
-                      alt="Prévia do logo selecionado"
+                      alt="Prévia da imagem selecionada"
                       className="block h-14 w-14 shrink-0 rounded border bg-muted object-contain p-0.5"
                     />
                     <div className="min-w-0">
@@ -168,56 +157,8 @@ function NewClientPage() {
                 )}
               </div>
             </Field>
-            <h2 className="font-semibold">Dados cadastrais</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="CNPJ">
-                <Input value={cnpj} onChange={(event) => setCnpj(event.target.value)} />
-              </Field>
-              <Field label="Nome fantasia">
-                <Input value={tradeName} onChange={(event) => setTradeName(event.target.value)} />
-              </Field>
-              <Field label="Razão social">
-                <Input value={legalName} onChange={(event) => setLegalName(event.target.value)} />
-              </Field>
-              <Field label="Responsável">
-                <Input
-                  value={responsible}
-                  onChange={(event) => setResponsible(event.target.value)}
-                />
-              </Field>
-              <Field label="Inscrição Estadual">
-                <Input
-                  value={stateRegistration}
-                  onChange={(event) => setStateRegistration(event.target.value)}
-                />
-              </Field>
-              <Field label="Inscrição Municipal">
-                <Input
-                  value={municipalRegistration}
-                  onChange={(event) => setMunicipalRegistration(event.target.value)}
-                />
-              </Field>
-            </div>
           </section>
-
-          <section className="space-y-3 border-t pt-6">
-            <h2 className="font-semibold">Contato</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Telefone">
-                <Input value={phone} onChange={(event) => setPhone(event.target.value)} />
-              </Field>
-              <Field label="E-mail">
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </Field>
-            </div>
-            <Field label="Endereço completo">
-              <Input value={address} onChange={(event) => setAddress(event.target.value)} />
-            </Field>
-          </section>
+          <ClientRegistrationFields draft={draft} onChange={setDraft} />
 
           <div className="border-t pt-5">
             <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2.5">

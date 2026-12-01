@@ -1898,6 +1898,13 @@ const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
       <p className="border-t pt-2 font-medium">Valor recebido · R$ 98,00</p>
     </div>
   ),
+  "magalhaes-client-person-type": () => (
+    <div aria-label="Exemplo de cadastro de pessoa física" className="mx-auto max-w-sm space-y-3 rounded-xl border bg-card p-4 text-xs">
+      <strong>Novo cliente</strong>
+      <div className="flex flex-wrap gap-2"><span className="rounded-md bg-primary/10 px-2 py-1 text-primary">Pessoa física</span><span className="rounded-md border px-2 py-1">Pessoa jurídica</span></div>
+      <div className="grid gap-2 sm:grid-cols-2">{["Nome completo", "CPF", "RG / CIN", "Data de nascimento"].map(label => <span key={label} className="rounded border p-2">{label}</span>)}</div>
+    </div>
+  ),
   "magalhaes-boleto-avulso": () => (
     <div aria-label="Prévia do formulário de boleto avulso" className="mx-auto max-w-sm space-y-2 rounded-xl border bg-card p-4 text-xs">
       <strong>Novo boleto</strong>

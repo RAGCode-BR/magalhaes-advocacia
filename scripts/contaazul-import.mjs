@@ -145,10 +145,10 @@ export async function importContaAzul(db, plan, { reuseAccountId = null, adminId
   );
   await insertMany(db, "office_finance_registers", newRegisters);
   for (const r of newRegisters) record("office_finance_registers", r.id, `register:${r.id}`, r);
-  const clients = (await db.query("SELECT id,cnpj FROM public.clients")).rows;
+  const clients = (await db.query("SELECT id,coalesce(cpf,cnpj) AS document FROM public.clients")).rows;
   const clientsByDocument = new Map();
   for (const c of clients) {
-    const key = doc(c.cnpj);
+    const key = doc(c.document);
     if (![11, 14].includes(key.length)) continue;
     clientsByDocument.set(key, [...(clientsByDocument.get(key) || []), c.id]);
   }

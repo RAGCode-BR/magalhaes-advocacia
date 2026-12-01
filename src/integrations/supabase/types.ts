@@ -421,6 +421,27 @@ export type Database = {
           is_active: boolean
           name: string
           updated_at: string
+          person_type: "individual" | "company" | null
+          cpf: string | null
+          social_name: string | null
+          identity_number: string | null
+          identity_issuer: string | null
+          identity_issued_on: string | null
+          birth_date: string | null
+          nationality: string | null
+          birthplace: string | null
+          marital_status: string | null
+          profession: string | null
+          mother_name: string | null
+          father_name: string | null
+          spouse_name: string | null
+          postal_code: string | null
+          street: string | null
+          street_number: string | null
+          complement: string | null
+          district: string | null
+          city: string | null
+          state: string | null
           cnpj: string | null
           legal_name: string | null
           trade_name: string | null
@@ -441,6 +462,27 @@ export type Database = {
           is_active?: boolean
           name: string
           updated_at?: string
+          person_type?: "individual" | "company" | null
+          cpf?: string | null
+          social_name?: string | null
+          identity_number?: string | null
+          identity_issuer?: string | null
+          identity_issued_on?: string | null
+          birth_date?: string | null
+          nationality?: string | null
+          birthplace?: string | null
+          marital_status?: string | null
+          profession?: string | null
+          mother_name?: string | null
+          father_name?: string | null
+          spouse_name?: string | null
+          postal_code?: string | null
+          street?: string | null
+          street_number?: string | null
+          complement?: string | null
+          district?: string | null
+          city?: string | null
+          state?: string | null
           cnpj?: string | null
           legal_name?: string | null
           trade_name?: string | null
@@ -461,6 +503,27 @@ export type Database = {
           is_active?: boolean
           name?: string
           updated_at?: string
+          person_type?: "individual" | "company" | null
+          cpf?: string | null
+          social_name?: string | null
+          identity_number?: string | null
+          identity_issuer?: string | null
+          identity_issued_on?: string | null
+          birth_date?: string | null
+          nationality?: string | null
+          birthplace?: string | null
+          marital_status?: string | null
+          profession?: string | null
+          mother_name?: string | null
+          father_name?: string | null
+          spouse_name?: string | null
+          postal_code?: string | null
+          street?: string | null
+          street_number?: string | null
+          complement?: string | null
+          district?: string | null
+          city?: string | null
+          state?: string | null
           cnpj?: string | null
           legal_name?: string | null
           trade_name?: string | null

@@ -1,3 +1,5 @@
+import { ClientRegistrationFields } from "@/components/ClientRegistrationFields";
+import { registrationFromClient, registrationPayload } from "@/lib/client-registration";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -107,15 +109,7 @@ function EditClientPage() {
   const { data: archivedTasks = [], isLoading: loadingArchivedTasks } =
     useArchivedClientTasks(clientId, client?.is_active === false);
   const [saving, setSaving] = useState(false);
-  const [cnpj, setCnpj] = useState("");
-  const [legalName, setLegalName] = useState("");
-  const [tradeName, setTradeName] = useState("");
-  const [stateRegistration, setStateRegistration] = useState("");
-  const [municipalRegistration, setMunicipalRegistration] = useState("");
-  const [address, setAddress] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [responsible, setResponsible] = useState("");
+  const [draft, setDraft] = useState(() => registrationFromClient());
   const [color, setColor] = useState("#1e3a8a");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -196,15 +190,7 @@ function EditClientPage() {
 
   useEffect(() => {
     if (!client) return;
-    setCnpj(client.cnpj ?? "");
-    setLegalName(client.legal_name ?? "");
-    setTradeName(client.trade_name ?? "");
-    setStateRegistration(client.state_registration ?? "");
-    setMunicipalRegistration(client.municipal_registration ?? "");
-    setAddress(client.address ?? "");
-    setPhone(client.phone ?? "");
-    setEmail(client.email ?? "");
-    setResponsible(client.responsible ?? "");
+    setDraft(registrationFromClient(client));
     setColor(client.color ?? "#1e3a8a");
   }, [client]);
 
@@ -259,9 +245,11 @@ function EditClientPage() {
       toast.error("Cliente nÃ£o encontrado.");
       return;
     }
-    const name = tradeName.trim() || legalName.trim() || client?.name;
-    if (!name) {
-      toast.error("Preencha o Nome fantasia ou a Razão social.");
+    let registration: ReturnType<typeof registrationPayload>;
+    try {
+      registration = registrationPayload(draft);
+    } catch (error) {
+      toast.error((error as Error).message);
       return;
     }
 
@@ -272,7 +260,7 @@ function EditClientPage() {
       if (avatarFile) {
         await enqueueOfflineOperation({ userId: user.id, entity: "attachment", action: "create", entityId: crypto.randomUUID(), payload: { table: "client_avatar_updates", bucket: "task-attachments", blob: avatarFile, attachment: { client_id: clientId, storage_path: nextAvatarPath, mime_type: avatarFile.type || "image/png" } } });
       }
-      const patch = { name, cnpj: cnpj || null, legal_name: legalName || null, trade_name: tradeName || null, state_registration: stateRegistration || null, municipal_registration: municipalRegistration || null, address: address || null, phone: phone || null, email: email || null, responsible: responsible || null, color, avatar_path: nextAvatarPath };
+      const patch = { ...registration, color, avatar_path: nextAvatarPath };
       await enqueueOfflineOperation({ userId: user.id, entity: "record", action: "update", entityId: clientId, payload: { table: "clients", patch } });
       queryClient.setQueryData<Client>(["clients", clientId], { ...client, ...patch });
       toast.success("Cliente salvo neste aparelho. SerÃ¡ sincronizado ao reconectar.");
@@ -292,7 +280,7 @@ function EditClientPage() {
 
       if (uploadError) {
         setSaving(false);
-        toast.error(`Não foi possível enviar o logo: ${uploadError.message}`);
+        toast.error(`Não foi possível enviar a imagem: ${uploadError.message}`);
         return;
       }
 
@@ -302,16 +290,7 @@ function EditClientPage() {
     const { error } = await supabase
       .from("clients")
       .update({
-        name,
-        cnpj: cnpj || null,
-        legal_name: legalName || null,
-        trade_name: tradeName || null,
-        state_registration: stateRegistration || null,
-        municipal_registration: municipalRegistration || null,
-        address: address || null,
-        phone: phone || null,
-        email: email || null,
-        responsible: responsible || null,
+        ...registration,
         color,
         avatar_path: avatarPath,
       })
@@ -763,7 +742,7 @@ function EditClientPage() {
                 <Input value={client.name} disabled />
               </Field>
 
-              <Field label="Logo do cliente">
+              <Field label="Imagem do cliente">
                 <div className="space-y-2">
                   <Label
                     htmlFor="edit-client-avatar"
@@ -773,7 +752,7 @@ function EditClientPage() {
                       <ImageUp className="h-5 w-5" />
                     </span>
                     <span className="flex flex-col">
-                      <span className="font-medium">Alterar logo do cliente</span>
+                      <span className="font-medium">Alterar imagem do cliente</span>
                       <span className="text-xs font-normal text-muted-foreground">
                         PNG, JPG ou WebP
                       </span>
@@ -790,7 +769,7 @@ function EditClientPage() {
                     <div className="flex items-center gap-3 rounded-md border bg-muted/30 p-2">
                       <img
                         src={avatarPreview}
-                        alt="Prévia do logo selecionado"
+                        alt="Prévia da imagem selecionada"
                         className="block h-14 w-14 shrink-0 rounded border bg-muted object-contain p-0.5"
                       />
                       <div className="min-w-0">
@@ -804,63 +783,7 @@ function EditClientPage() {
                 </div>
               </Field>
 
-              <section className="space-y-3 border-t pt-6">
-                <h2 className="font-semibold">Dados cadastrais</h2>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="CNPJ">
-                    <Input value={cnpj} onChange={(event) => setCnpj(event.target.value)} />
-                  </Field>
-                  <Field label="Nome fantasia">
-                    <Input
-                      value={tradeName}
-                      onChange={(event) => setTradeName(event.target.value)}
-                    />
-                  </Field>
-                  <Field label="Razão social">
-                    <Input
-                      value={legalName}
-                      onChange={(event) => setLegalName(event.target.value)}
-                    />
-                  </Field>
-                  <Field label="Responsável">
-                    <Input
-                      value={responsible}
-                      onChange={(event) => setResponsible(event.target.value)}
-                    />
-                  </Field>
-                  <Field label="Inscrição Estadual">
-                    <Input
-                      value={stateRegistration}
-                      onChange={(event) => setStateRegistration(event.target.value)}
-                    />
-                  </Field>
-                  <Field label="Inscrição Municipal">
-                    <Input
-                      value={municipalRegistration}
-                      onChange={(event) => setMunicipalRegistration(event.target.value)}
-                    />
-                  </Field>
-                </div>
-              </section>
-
-              <section className="space-y-3 border-t pt-6">
-                <h2 className="font-semibold">Contato</h2>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Telefone">
-                    <Input value={phone} onChange={(event) => setPhone(event.target.value)} />
-                  </Field>
-                  <Field label="E-mail">
-                    <Input
-                      type="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                    />
-                  </Field>
-                </div>
-                <Field label="Endereço completo">
-                  <Input value={address} onChange={(event) => setAddress(event.target.value)} />
-                </Field>
-              </section>
+              <ClientRegistrationFields draft={draft} onChange={setDraft} />
               <div className="border-t pt-5">
                 <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2.5">
                   <Label className="text-sm font-medium">Cor de identificação</Label>

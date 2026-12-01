@@ -215,6 +215,8 @@ type ClientLike = {
   name: string;
   legal_name?: string | null;
   cnpj?: string | null;
+  cpf?: string | null;
+  person_type?: string | null;
   address?: string | null;
   email?: string | null;
   phone?: string | null;
@@ -224,8 +226,8 @@ type ClientLike = {
 export function proposalParty(client: ClientLike | undefined | null): ProposalParty {
   return {
     name: client?.name ?? "Cliente",
-    legal_name: client?.legal_name || null,
-    document: client?.cnpj || null,
+    legal_name: client?.person_type === "individual" ? null : client?.legal_name || null,
+    document: client?.cpf || client?.cnpj || null,
     address: client?.address || null,
     email: client?.email || null,
     phone: client?.phone || null,

@@ -1,3 +1,4 @@
+import type { ExtraClientFields } from "@/lib/client-registration";
 ﻿import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { get, set } from "idb-keyval";
@@ -79,7 +80,7 @@ export interface KanbanColumn {
   position: number;
   client_id: string | null;
 }
-export interface Client {
+export interface Client extends ExtraClientFields {
   id: string;
   name: string;
   color: string | null;
@@ -523,7 +524,7 @@ export function useClients(targetWorkspaceId?: string | null) {
         ? await (supabase.rpc("list_workspace_clients_for_admin_preview", {
             target_workspace_id: targetWorkspaceId,
           }) as any)
-        : await supabase.from("clients").select("*").order("name");
+        : await supabase.from("clients").select("id,name,color,description,cnpj,cpf,person_type,legal_name,trade_name,state_registration,municipal_registration,address,phone,email,responsible,avatar_path,is_active,workspace_id,source_client_id,created_at,created_by,updated_at").order("name");
       const { data, error } = result;
       if (error) throw error;
       return (data ?? []) as Client[];

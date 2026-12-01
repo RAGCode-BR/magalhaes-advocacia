@@ -1,3 +1,4 @@
+import { documentType } from "@/lib/client-registration";
 import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Eye, FileDown, KanbanSquare, Plus, Search, Trash2, UserPlus } from "lucide-react";
@@ -1277,12 +1278,15 @@ function LinkClientDialog({
       let target = existing;
       if (mode === "create") {
         if (!party?.name) throw new Error("A proposta não tem o nome do contratante.");
+        const personType = documentType(party.document);
         const { data, error } = await supabase
           .from("clients")
           .insert({
             name: party.name,
-            cnpj: party.document || null,
-            legal_name: party.name,
+            person_type: personType,
+            cpf: personType === "individual" ? party.document : null,
+            cnpj: personType === "individual" ? null : party.document || null,
+            legal_name: personType === "company" ? party.name : null,
             address: party.address || null,
             email: party.email || null,
             phone: party.phone || null,

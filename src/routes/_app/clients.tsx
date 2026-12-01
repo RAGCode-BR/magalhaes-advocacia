@@ -169,19 +169,6 @@ export function ClientsIndexPage() {
   const { data: tasks = [] } = useWorkspaceTasks();
   const { data: subtasks = [] } = useSubtasks();
   const { data: profiles = [] } = useProfiles();
-  const [open, setOpen] = useState(false);
-  const [edit, setEdit] = useState<Client | null>(null);
-  const [color, setColor] = useState("#1e3a8a");
-  const [desc, setDesc] = useState("");
-  const [cnpj, setCnpj] = useState("");
-  const [legalName, setLegalName] = useState("");
-  const [tradeName, setTradeName] = useState("");
-  const [stateRegistration, setStateRegistration] = useState("");
-  const [municipalRegistration, setMunicipalRegistration] = useState("");
-  const [address, setAddress] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [responsible, setResponsible] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"active" | "inactive" | "all">("active");
   const [avatarUrls, setAvatarUrls] = useState<Record<string, string>>({});
@@ -290,65 +277,6 @@ export function ClientsIndexPage() {
     .join("|");
   const shouldWaitForLogos =
     Boolean(currentAvatarBatchKey) && (!avatarsReady || avatarBatchKey !== currentAvatarBatchKey);
-
-  const onOpen = (c: Client | null) => {
-    setEdit(c);
-    setColor(c?.color ?? "#1e3a8a");
-    setDesc(c?.description ?? "");
-    setOpen(true);
-    setCnpj(c?.cnpj ?? "");
-    setTradeName(c?.trade_name ?? "");
-    setLegalName(c?.legal_name ?? "");
-    setMunicipalRegistration(c?.municipal_registration ?? "");
-    setStateRegistration(c?.state_registration ?? "");
-    setPhone(c?.phone ?? "");
-    setAddress(c?.address ?? "");
-    setEmail(c?.email ?? "");
-    setResponsible(c?.responsible ?? c?.name ?? "");
-  };
-
-  const save = async () => {
-    const displayName = tradeName.trim() || legalName.trim();
-    if (!displayName) {
-      toast.error("Preencha o Nome fantasia ou a Razão social.");
-      return;
-    }
-    const clientData = {
-      name: displayName,
-      color,
-      description: desc || null,
-      cnpj: cnpj || null,
-      legal_name: legalName || null,
-      trade_name: tradeName || null,
-      state_registration: stateRegistration || null,
-      municipal_registration: municipalRegistration || null,
-      address: address || null,
-      phone: phone || null,
-      email: email || null,
-      responsible: responsible || null,
-    };
-    if (user && isOffline()) {
-      if (edit) {
-        await enqueueOfflineOperation({ userId: user.id, entity: "record", action: "update", entityId: edit.id, payload: { table: "clients", patch: clientData } });
-        qc.setQueryData<Client[]>(["clients"], (current = []) => current.map((client) => client.id === edit.id ? { ...client, ...clientData } : client));
-      } else {
-        const client: Client = { id: crypto.randomUUID(), ...clientData, avatar_path: null, is_active: true };
-        await enqueueOfflineOperation({ userId: user.id, entity: "record", action: "create", entityId: client.id, payload: { table: "clients", record: { ...client, created_by: user.id } } });
-        qc.setQueryData<Client[]>(["clients"], (current = []) => [...current, client]);
-      }
-      setOpen(false);
-      toast.success("Cliente salvo neste aparelho. SerÃ¡ sincronizado ao reconectar.");
-      return;
-    }
-    if (edit) {
-      await supabase.from("clients").update(clientData).eq("id", edit.id);
-    } else {
-      await supabase.from("clients").insert({ ...clientData, created_by: user?.id });
-    }
-    qc.invalidateQueries({ queryKey: ["clients"] });
-    setOpen(false);
-    toast.success("Cliente salvo");
-  };
 
   const remove = async (c: Client) => {
     if (!confirm(`Excluir cliente "${c.name}"?`)) return;
@@ -692,6 +620,7 @@ export function ClientsIndexPage() {
                       <h2 className="break-words text-sm font-semibold leading-tight md:truncate md:text-base">{c.name}</h2>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {isActive ? "Cliente ativo" : "Cliente inativo"}
+                        {c.person_type && ` · ${c.person_type === "individual" ? "Pessoa física" : "Pessoa jurídica"}`}
                       </p>
                     </div>
                   </div>
@@ -963,75 +892,7 @@ export function ClientsIndexPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{edit ? "Editar" : "Novo"} cliente</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label>CNPJ</Label>
-                <Input value={cnpj} onChange={(e) => setCnpj(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>Nome fantasia</Label>
-                <Input value={tradeName} onChange={(e) => setTradeName(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>Razão social</Label>
-                <Input value={legalName} onChange={(e) => setLegalName(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>Inscrição Estadual</Label>
-                <Input
-                  value={stateRegistration}
-                  onChange={(e) => setStateRegistration(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Inscrição Municipal</Label>
-                <Input
-                  value={municipalRegistration}
-                  onChange={(e) => setMunicipalRegistration(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Telefone</Label>
-                <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>E-mail</Label>
-                <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>Endereço completo</Label>
-                <Input value={address} onChange={(e) => setAddress(e.target.value)} />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Responsável</Label>
-              <Input value={responsible} onChange={(e) => setResponsible(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label>Descrição</Label>
-              <Input value={desc} onChange={(e) => setDesc(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label>Cor</Label>
-              <Input
-                type="color"
-                value={color}
-                onChange={(e) => setColor(e.target.value)}
-                className="h-10"
-              />
-            </div>
-            <Button onClick={save} className="w-full">
-              Salvar
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 }

@@ -1,6 +1,7 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
   | "magalhaes-conferencia-conta-azul"
+  | "magalhaes-client-person-type"
   | "magalhaes-boleto-avulso"
   | "magalhaes-finance-scroll-fix"
   | "magalhaes-proposal-trash"
@@ -103,6 +104,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-cadastro-pf-pj-2026-12-01",
+    title: "Cadastro de pessoa física e jurídica",
+    date: "2026-12-01",
+    preview: "magalhaes-client-person-type",
+    audience: "all",
+    workspaces: ["consultoria"],
+    details: ["Escolha o tipo de pessoa ao criar ou editar um cliente. A ficha de pessoa física reúne identificação, documentos, filiação, qualificação, contato e endereço. A de pessoa jurídica reúne os dados da empresa e do responsável."],
+  },
   {
     id: "magalhaes-conferencia-conta-azul-2026-12-01",
     title: "Contas a pagar e a receber conferidas com o Conta Azul",
