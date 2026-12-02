@@ -545,6 +545,11 @@ export function ReconcileDialog({
     mutationFn: () => {
       const candidate = candidates.data?.find((c) => c.id === settlement);
       if (!candidate) throw new Error("Escolha o lançamento correspondente.");
+      if (candidate.assign_account_id) {
+        return financeRpc("office_bank_assign_and_reconcile", {
+          p_transaction: transaction.id, p_settlement: settlement, p_account: candidate.assign_account_id,
+        });
+      }
       return candidate.target_type === "transfer"
         ? financeRpc("office_bank_reconcile_transfer", {
             p_transaction: transaction.id,
@@ -646,7 +651,7 @@ export function ReconcileDialog({
             )}
             {candidates.data?.length === 0 && (
               <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-                Nenhum pagamento já registrado com a mesma conta, valor e tipo foi encontrado. Se o lançamento ainda está em aberto, volte e escolha “Está em aberto”. Cadastre uma nova receita ou despesa somente se ela ainda não existe.
+                Nenhuma baixa ou transferência compatível foi encontrada. Se o lançamento ainda está em aberto, volte e escolha “Está em aberto”. Cadastre uma nova receita ou despesa somente se ela ainda não existe.
               </p>
             )}
             {!!candidates.data?.length && (
@@ -672,6 +677,9 @@ export function ReconcileDialog({
                         <span className="block text-xs font-medium text-primary">
                           Transferência entre contas
                         </span>
+                      )}
+                      {candidate.assign_account_id && (
+                        <span className="block text-sm font-medium">Baixa sem conta. Ao confirmar, a conta desta baixa será {candidate.assign_account_name}.</span>
                       )}
                       {candidate.source_reconciled && (
                         <span className="block text-xs text-muted-foreground">

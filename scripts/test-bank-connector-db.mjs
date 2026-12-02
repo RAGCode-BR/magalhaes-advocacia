@@ -76,7 +76,7 @@ export async function testBankConnector({ owner, admin, other, outsider, connect
   ).rows[0].data;
   assert.equal(next.rows.length, 3);
   assert.equal(new Set([...overview.rows.slice(0, 50), ...next.rows].map((r) => r.id)).size, 53);
-  async function settle(amount = 10000, kind = "income") {
+  async function settle(amount = 10000, kind = "income", paymentAccount = account) {
     const entry = randomUUID(),
       settlement = randomUUID();
     await admin.query(
@@ -86,7 +86,7 @@ export async function testBankConnector({ owner, admin, other, outsider, connect
     );
     await admin.query(
       "INSERT INTO public.office_finance_settlements(id,entry_id,amount_cents,settled_on,account_id) VALUES($1,$2,$3,'2026-11-03',$4)",
-      [settlement, entry, amount, account],
+      [settlement, entry, amount, paymentAccount],
     );
     return settlement;
   }
@@ -122,6 +122,21 @@ export async function testBankConnector({ owner, admin, other, outsider, connect
     ]),
     /banco alterou/,
   );
+  // A paid entry without an account can be explicitly assigned while linking, without a second settlement.
+  const unassigned = await settle(10000, "income", null);
+  const separate = overview.rows[8].id;
+  const assign = (client, movement, expectedAccount = account) =>
+    client.query("SELECT public.office_bank_assign_and_reconcile($1,$2,$3)", [movement, unassigned, expectedAccount]);
+  const getAccount = async () => (await owner.query("SELECT account_id FROM public.office_finance_settlements WHERE id=$1",[unassigned])).rows[0].account_id;
+  assert.equal((await admin.query("SELECT public.office_bank_candidates($1) data",[separate]))
+    .rows[0].data.find(row => row.id === unassigned)?.assign_account_id, account);
+  await assert.rejects(assign(outsider, separate), { code: "42501" });
+  await assert.rejects(assign(admin, separate, randomUUID()), /conta do extrato mudou/);
+  await assert.rejects(assign(admin, target), { code: "23505" });
+  assert.equal(await getAccount(), null);
+  await assign(admin, separate);
+  await assign(other, separate);
+  assert.equal(await getAccount(), account);
   const a = await settle(),
     b = await settle();
   const race = await Promise.allSettled([

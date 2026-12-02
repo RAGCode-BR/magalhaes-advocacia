@@ -333,12 +333,13 @@ export function FinanceReconciliation({
                       )}
                       {Boolean(matches.data?.length) && (
                         <section className="space-y-2 rounded-lg border border-primary/30 p-3">
-                          <h4 className="text-sm font-semibold">{selected.amount_cents > 0 ? "Recebimentos" : "Pagamentos"} e transferências com a mesma conta e valor</h4>
+                          <h4 className="text-sm font-semibold">{selected.amount_cents > 0 ? "Recebimentos" : "Pagamentos"} e transferências compatíveis</h4>
                           <div className="max-h-80 space-y-2 overflow-auto">
                             {matches.data?.map((match) => (
                               <div key={match.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm">
                                 <div className="min-w-0 break-words">
                                   <strong>{match.description}</strong>
+                                  {match.assign_account_id && <p className="text-primary">Baixa sem conta informada</p>}
                                   {match.client_name && <p>{match.client_name}</p>}
                                   <p>{match.target_type === "transfer" ? "Transferência" : "Baixa"} em {displayDate(match.settled_on)} · {currency(match.amount_cents)}</p>
                                 </div>

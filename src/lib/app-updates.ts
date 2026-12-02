@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-baixas-sem-conta"
   | "magalhaes-baixas-compativeis"
   | "magalhaes-valor-avulso"
   | "magalhaes-conferencia-conta-azul"
@@ -106,6 +107,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-baixas-sem-conta-2026-12-02",
+    title: "Conciliação de baixas sem conta informada",
+    date: "2026-12-02",
+    preview: "magalhaes-baixas-sem-conta",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["Ao revisar uma baixa sem conta, confira a conta indicada pelo extrato. A confirmação vincula o movimento e preenche a conta na baixa existente."],
+  },
   {
     id: "magalhaes-baixas-compativeis-2026-12-02",
     title: "Recebimentos e pagamentos na conciliação",

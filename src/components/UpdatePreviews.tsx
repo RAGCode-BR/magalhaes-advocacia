@@ -1890,6 +1890,15 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-baixas-sem-conta": () => (
+    <PreviewGrid label="Revisão da conta da baixa">
+      <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">
+        <strong>Pagamento · R$ 200,00</strong>
+        <p>Baixa sem conta informada</p>
+        <p className="border-t pt-2">Conta ao confirmar · Sicoob</p>
+      </div>
+    </PreviewGrid>
+  ),
   "magalhaes-baixas-compativeis": () => (
     <PreviewGrid label="Exemplo de recebimento para conciliar">
       <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">

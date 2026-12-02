@@ -33,6 +33,8 @@ export type BankCandidate = {
   description: string;
   client_name: string | null;
   target_type?: "settlement" | "transfer";
+  assign_account_id?: string | null;
+  assign_account_name?: string | null;
   source_reconciled?: boolean;
 };
 
