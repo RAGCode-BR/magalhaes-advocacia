@@ -13,6 +13,7 @@ import {
 } from "@/lib/office-finance-data";
 import {
   loadBankOverview,
+  useBankCandidates,
   synchronizeBank,
   bankDescriptionParts,
   type BankTransaction,
@@ -66,8 +67,7 @@ export function FinanceReconciliation({
   const [showMore, setShowMore] = useState(false);
   const [path, setPath] = useState<"open" | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [dialogMode, setDialogMode] = useState<"link" | "create">("link");
-  const [dialog, setDialog] = useState<BankTransaction | null>(null);
+  const [dialog, setDialog] = useState<{ transaction: BankTransaction; mode: "link" | "create"; candidate?: string } | null>(null);
   const [action, setAction] = useState<FinanceAction | null>(null);
   const bank = useQuery({
     queryKey: ["office-bank-reconciliation", userId, month],
@@ -96,6 +96,7 @@ export function FinanceReconciliation({
     (row) => status === "all" || (status === "reconciled" ? isReconciled(row) : !isReconciled(row)),
   );
   const selected = visible.find((row) => row.id === selectedId);
+  const matches = useBankCandidates(userId, selected && !isReconciled(selected) ? selected.id : undefined);
   const candidates = selected ? reconciliationEntries(ledger.entries, selected, search) : [];
   const account = ledger.accounts.find((item) => item.id === bank.data?.connection?.account_id);
   const totals = periodRows.reduce(
@@ -323,6 +324,32 @@ export function FinanceReconciliation({
                     </>
                   ) : (
                     <>
+                      {matches.isLoading && <p role="status" className="text-sm">Buscando recebimentos e pagamentos registrados…</p>}
+                      {matches.isError && (
+                        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+                          Falha ao buscar baixas compatíveis.
+                          <Button variant="outline" size="sm" onClick={() => matches.refetch()}>Tentar novamente</Button>
+                        </div>
+                      )}
+                      {Boolean(matches.data?.length) && (
+                        <section className="space-y-2 rounded-lg border border-primary/30 p-3">
+                          <h4 className="text-sm font-semibold">{selected.amount_cents > 0 ? "Recebimentos" : "Pagamentos"} e transferências com a mesma conta e valor</h4>
+                          <div className="max-h-80 space-y-2 overflow-auto">
+                            {matches.data?.map((match) => (
+                              <div key={match.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm">
+                                <div className="min-w-0 break-words">
+                                  <strong>{match.description}</strong>
+                                  {match.client_name && <p>{match.client_name}</p>}
+                                  <p>{match.target_type === "transfer" ? "Transferência" : "Baixa"} em {displayDate(match.settled_on)} · {currency(match.amount_cents)}</p>
+                                </div>
+                                <Button size="sm" variant="outline" onClick={() => setDialog({ transaction: selected, mode: "link", candidate: match.id })}>
+                                  Revisar vínculo
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </section>
+                      )}
                       <div className="grid gap-2" aria-label="Situação do lançamento">
                         <Button
                           className="h-auto justify-start whitespace-normal py-3 text-left"
@@ -337,20 +364,14 @@ export function FinanceReconciliation({
                         <Button
                           className="h-auto justify-start whitespace-normal py-3 text-left"
                           variant="outline"
-                          onClick={() => {
-                            setDialogMode("link");
-                            setDialog(selected);
-                          }}
+                          onClick={() => setDialog({ transaction: selected, mode: "link" })}
                         >
                           Já foi recebido ou pago → vincular sem baixar novamente
                         </Button>
                         <Button
                           className="h-auto justify-start whitespace-normal py-3 text-left"
                           variant="outline"
-                          onClick={() => {
-                            setDialogMode("create");
-                            setDialog(selected);
-                          }}
+                          onClick={() => setDialog({ transaction: selected, mode: "create" })}
                         >
                           Ainda não existe → cadastrar receita ou despesa
                         </Button>
@@ -489,9 +510,10 @@ export function FinanceReconciliation({
       )}
       {dialog && (
         <ReconcileDialog
-          key={`${dialog.id}-${dialogMode}`}
-          initialMode={dialogMode}
-          transaction={dialog}
+          key={dialog.transaction.id}
+          initialMode={dialog.mode}
+          initialCandidate={dialog.candidate}
+          transaction={dialog.transaction}
           userId={userId}
           close={() => setDialog(null)}
           refresh={refresh}

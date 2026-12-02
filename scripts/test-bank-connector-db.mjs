@@ -85,7 +85,7 @@ export async function testBankConnector({ owner, admin, other, outsider, connect
       [entry, randomUUID(), kind, amount, clientId],
     );
     await admin.query(
-      "INSERT INTO public.office_finance_settlements(id,entry_id,amount_cents,settled_on,account_id) VALUES($1,$2,$3,'2026-11-02',$4)",
+      "INSERT INTO public.office_finance_settlements(id,entry_id,amount_cents,settled_on,account_id) VALUES($1,$2,$3,'2026-11-03',$4)",
       [settlement, entry, amount, account],
     );
     return settlement;
@@ -100,6 +100,7 @@ export async function testBankConnector({ owner, admin, other, outsider, connect
     candidates.map((x) => x.id),
     [settlement],
   );
+  assert.equal(candidates[0].settled_on, "2026-11-03", "a later settlement date still matches the bank movement");
   for (const wrong of [wrongAmount, wrongKind])
     await assert.rejects(
       admin.query("SELECT public.office_bank_reconcile($1,$2)", [target, wrong]),

@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-baixas-compativeis"
   | "magalhaes-valor-avulso"
   | "magalhaes-conferencia-conta-azul"
   | "magalhaes-client-person-type"
@@ -105,6 +106,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-baixas-compativeis-2026-12-02",
+    title: "Recebimentos e pagamentos na conciliação",
+    date: "2026-12-02",
+    preview: "magalhaes-baixas-compativeis",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["Selecione um movimento do extrato para ver baixas e transferências da mesma conta e valor. Confira a data e a descrição em Revisar vínculo antes de confirmar a conciliação."],
+  },
   {
     id: "magalhaes-valor-avulso-2026-12-01",
     title: "Valor integral em lançamentos avulsos",

@@ -272,7 +272,12 @@ function FinancePage({ userId }: { userId: string }) {
         : quickBucket(entry, today) === quick),
   );
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey });
+  const refresh = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey }),
+      queryClient.invalidateQueries({ queryKey: ["office-bank-candidates", userId] }),
+    ]);
+  };
 
   // R = nova receita, D = nova despesa, from any tab (never while typing or with a dialog open).
   const ready = !!ledger.data;

@@ -28,7 +28,7 @@ import {
   bankDescriptionParts,
   loadBankOverview,
   synchronizeBank,
-  type BankCandidate,
+  useBankCandidates,
   type BankCursor,
   type BankTransaction,
 } from "@/lib/office-bank";
@@ -500,13 +500,15 @@ export function FinanceBank({ userId }: { userId: string }) {
  * (receita/despesa) from the movement itself, settled and reconciled in one step.
  */
 export function ReconcileDialog({
-  initialMode,
+  initialMode = "link",
+  initialCandidate,
   transaction,
   userId,
   close,
   refresh,
 }: {
   initialMode?: "link" | "create";
+  initialCandidate?: string;
   transaction: BankTransaction;
   userId: string;
   close: () => void;
@@ -516,8 +518,8 @@ export function ReconcileDialog({
   const income = transaction.amount_cents > 0;
   const kind = income ? "income" : "expense";
   const parts = bankDescriptionParts(transaction.description);
-  const [settlement, setSettlement] = useState("");
-  const [mode, setMode] = useState<"link" | "create" | null>(initialMode ?? null);
+  const [settlement, setSettlement] = useState(initialCandidate ?? "");
+  const [current, setMode] = useState(initialMode);
   const [clientId, setClientId] = useState("");
   const [ids] = useState(() => ({ entry: crypto.randomUUID(), settlement: crypto.randomUUID() }));
   const { data: clients = [] } = useClients();
@@ -529,15 +531,7 @@ export function ReconcileDialog({
   const registers = ledger.data?.registers ?? [];
   const plan = financePlanOptions(registers, kind);
   const centers = registers.filter((item) => item.kind === "cost_center" && item.active);
-  const candidates = useQuery({
-    queryKey: ["office-bank-candidates", userId, transaction.id],
-    queryFn: async () =>
-      (await financeRpc("office_bank_candidates", {
-        p_transaction: transaction.id,
-      })) as unknown as BankCandidate[],
-  });
-  // Without matching settlements, start directly on "create".
-  const current = mode ?? (candidates.data && !candidates.data.length ? "create" : "link");
+  const candidates = useBankCandidates(userId, transaction.id);
   const done = async (message: string) => {
     await Promise.all([
       refresh(),
@@ -699,7 +693,7 @@ export function ReconcileDialog({
               <Button variant="outline" disabled={busy} onClick={close}>
                 Voltar
               </Button>
-              <Button disabled={!settlement || busy} onClick={() => link.mutate()}>
+              <Button disabled={busy || !candidates.data?.some((item) => item.id === settlement)} onClick={() => link.mutate()}>
                 {link.isPending ? "Conciliando…" : "Confirmar conciliação"}
               </Button>
             </div>

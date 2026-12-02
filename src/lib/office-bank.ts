@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { financeRpc } from "./office-finance-data";
 
@@ -34,6 +35,17 @@ export type BankCandidate = {
   target_type?: "settlement" | "transfer";
   source_reconciled?: boolean;
 };
+
+export function useBankCandidates(userId: string, transactionId?: string) {
+  return useQuery({
+    queryKey: ["office-bank-candidates", userId, transactionId],
+    enabled: Boolean(transactionId),
+    staleTime: 0,
+    queryFn: async () => (await financeRpc("office_bank_candidates", {
+      p_transaction: transactionId,
+    })) as unknown as BankCandidate[],
+  });
+}
 
 export async function loadBankOverview(
   month: string,
