@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-busca-lancamentos"
   | "magalhaes-baixas-sem-conta"
   | "magalhaes-baixas-compativeis"
   | "magalhaes-valor-avulso"
@@ -107,6 +108,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-busca-lancamentos-2026-12-03",
+    title: "Busca em contas a receber e a pagar",
+    date: "2026-12-03",
+    preview: "magalhaes-busca-lancamentos",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["Encontre lançamentos por partes do nome, com ou sem acento. A busca inclui o nome importado do Conta Azul, o cadastro vinculado, as observações e o documento. O filtro Cliente também lista os nomes importados."],
+  },
   {
     id: "magalhaes-baixas-sem-conta-2026-12-02",
     title: "Conciliação de baixas sem conta informada",

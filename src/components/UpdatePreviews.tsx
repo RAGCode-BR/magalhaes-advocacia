@@ -1890,6 +1890,15 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-busca-lancamentos": () => (
+    <PreviewGrid label="Busca de lançamentos pelo nome">
+      <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">
+        <p className="font-semibold">Contas a receber</p>
+        <p className="rounded border px-2 py-1">cafe da serra</p>
+        <p className="border-t pt-2">Café da Serra · Venda 12</p>
+      </div>
+    </PreviewGrid>
+  ),
   "magalhaes-baixas-sem-conta": () => (
     <PreviewGrid label="Revisão da conta da baixa">
       <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">

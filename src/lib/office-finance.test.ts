@@ -5,6 +5,8 @@ import {
   financePlanSort,
   type FinanceRegister as PlanItem,
   financeCents,
+  financeEntrySearch,
+  ledgerPartyKey,
   financeInstallments,
   financeRecurrences,
   financeStatus,
@@ -33,6 +35,20 @@ const entry: FinanceEntry = {
 };
 
 describe("office finance", () => {
+  it("filters by the imported party even without a client ID and keeps namesakes distinct", () => {
+    const imported = { ...entry, client_id: null, counterparty_name: "CAFÉ DA SERRA" };
+    expect(ledgerPartyKey(imported)).toBe("party:cafe da serra");
+    expect(ledgerPartyKey({ ...imported, client_id: "cliente" })).toBe("cliente");
+    expect(ledgerPartyKey({ ...imported, counterparty_name: null })).toBe("");
+  });
+  it("searches imported names even when a different client name is linked", () => {
+    const imported = { ...entry, description: "Venda 12", counterparty_name: "CAFÉ DA SERRA" };
+    for (const query of ["cafe da", "  CAFÉ-da serra ", "serra venda", "cliente atual"]) {
+      expect(financeEntrySearch(query)(imported, "Cliente atual")).toBe(true);
+    }
+    expect(financeEntrySearch("cafe inexistente")(imported, "Cliente atual")).toBe(false);
+    expect(financeEntrySearch("cafe")(imported)).toBe(true);
+  });
   it("separates the principal consumed from cash with interest and discounts", () => {
     expect(financeSettlementAmounts(6000, 100, 0, 500, 10000)).toEqual({
       principal_cents: 6000, interest_cents: 100, fine_cents: 0,

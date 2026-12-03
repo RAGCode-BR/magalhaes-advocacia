@@ -27,6 +27,35 @@ export type FinanceEntry = {
   counterparty_document?: string | null;
 };
 
+function normalizeLedgerText(value: string) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+// Imported entries can carry a name without a directory ID. Keep that name
+// distinct from a registered client with the same name.
+export function ledgerPartyKey(entry: FinanceEntry) {
+  if (entry.client_id) return entry.client_id;
+  if (!entry.counterparty_name?.trim()) return "";
+  return `party:${normalizeLedgerText(entry.counterparty_name)}`;
+}
+
+export function financeEntrySearch(query: string) {
+  const phrase = normalizeLedgerText(query);
+  const terms = phrase.split(" ");
+  return (entry: FinanceEntry, client?: string, process?: string) => {
+    if (!phrase) return true;
+    const fields = [
+      entry.counterparty_name, client, entry.supplier, entry.description, process,
+      entry.category, entry.cost_center, entry.notes, entry.counterparty_document,
+      entry.counterparty_document?.replace(/\D/g, ""),
+    ].filter((field): field is string => !!field).map(normalizeLedgerText);
+    if (fields.some(field => field.includes(phrase))) return true;
+    const words = fields.flatMap(field => field.split(" "));
+    return terms.every(term => words.some(word => word.startsWith(term)));
+  };
+}
+
 export type FinanceSettlement = {
   id: string;
   entry_id: string;

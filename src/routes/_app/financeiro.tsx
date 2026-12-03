@@ -24,6 +24,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   financeCents,
+  financeEntrySearch,
+  ledgerPartyKey,
   financeInstallments,
   financeRecurrences,
   financeFrequencies,
@@ -238,24 +240,25 @@ function FinancePage({ userId }: { userId: string }) {
       ...used("cost_center"),
     ]),
   ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const filterClients = new Map(clients.map(client => [client.id, { id: client.id, name: client.name }]));
+  for (const entry of entries) {
+    if (entry.client_id || !entry.counterparty_name || isSupersededImport(entry)) continue;
+    const id = ledgerPartyKey(entry);
+    if (id && !filterClients.has(id)) {
+      const name = entry.import_batch_id ? `${entry.counterparty_name} · Conta Azul` : entry.counterparty_name;
+      filterClients.set(id, { id, name });
+    }
+  }
+  const matchesSearch = financeEntrySearch(search);
   const filteredEntries = kindEntries
     .filter((entry) => {
-      if (clientFilter && entry.client_id !== clientFilter) return false;
+      if (clientFilter && ledgerPartyKey(entry) !== clientFilter) return false;
       if (categoryFilter && entry.category !== categoryFilter) return false;
       if (centerFilter && entry.cost_center !== centerFilter) return false;
       if (minValue && entry.amount_cents < Number(minValue) * 100) return false;
       if (maxValue && entry.amount_cents > Number(maxValue) * 100) return false;
       if ((dueFrom && entry.due_date < dueFrom) || (dueTo && entry.due_date > dueTo)) return false;
-      return [
-        entry.description,
-        entry.category,
-        entry.supplier,
-        entry.cost_center,
-        clientNames.get(entry.client_id ?? "") ?? entry.counterparty_name,
-        processNames.get(entry.process_id ?? ""),
-      ].some((value) =>
-        value?.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")),
-      );
+      return matchesSearch(entry, clientNames.get(entry.client_id ?? ""), processNames.get(entry.process_id ?? ""));
     })
     .sort((a, b) => a.due_date.localeCompare(b.due_date));
 
@@ -417,7 +420,7 @@ function FinancePage({ userId }: { userId: string }) {
               </div>
               <Input
                 className="sm:max-w-xs"
-                placeholder="Buscar lançamento, cliente ou processo"
+                placeholder="Buscar nome, lançamento ou documento"
                 aria-label="Buscar lançamentos"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
@@ -467,7 +470,7 @@ function FinancePage({ userId }: { userId: string }) {
                 Cliente
                 <ClientPicker
                   aria-label="Filtrar por cliente"
-                  clients={clients}
+                  clients={[...filterClients.values()]}
                   value={clientFilter}
                   emptyLabel="Todos os clientes"
                   onChange={setClientFilter}
