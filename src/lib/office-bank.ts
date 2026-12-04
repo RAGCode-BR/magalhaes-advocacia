@@ -9,6 +9,7 @@ export type BankTransaction = {
   amount_cents: number;
   settlement_id: string | null;
   transfer_id?: string | null;
+  parts?: { description: string; party: string | null; cents: number }[] | null;
   reconciled_at: string | null;
 };
 export type BankCursor = { date: string; id: string };
@@ -82,8 +83,15 @@ export async function synchronizeBank(
   return result;
 }
 
-export function isSicoobAccount(name: string | null | undefined) {
-  return /sicoob|sicob/i.test(name ?? "");
+export function isRdc(name: string | null | undefined) {
+  return /\bRDC\b/i.test(name ?? "");
+}
+
+export function rdcMovement(row: Pick<BankTransaction, "description" | "amount_cents">) {
+  const title = row.description.split(/[·|]/, 1)[0].trim().normalize("NFD").replace(/\p{M}/gu, "").toUpperCase();
+  if (row.amount_cents < 0 && /^(APLICACAO RDC|RDC AUTOMATICO)(?:$|\s)/.test(title)) return "Aplicação RDC";
+  if (row.amount_cents > 0 && /^RESGATE RDC(?:$|\s)/.test(title)) return "Resgate RDC";
+  return null;
 }
 
 // Groups bank descriptions such as "PIX RECEBIDO 12/11 FULANO" into "Pix recebido".

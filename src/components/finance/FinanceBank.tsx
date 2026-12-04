@@ -1,3 +1,4 @@
+import { BankCompositionDetails } from "./BankComposition";
 import { FinanceExport } from "./FinanceExport";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -364,6 +365,7 @@ export function FinanceBank({ userId }: { userId: string }) {
                         {bankDescriptionParts(row.description).detail}
                       </p>
                     )}
+                    <BankCompositionDetails parts={row.parts} />
                   </td>
                   <td className="whitespace-nowrap text-right font-medium">
                     {row.amount_cents > 0 && <Amount cents={row.amount_cents} abs />}

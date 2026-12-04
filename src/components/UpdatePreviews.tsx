@@ -1890,6 +1890,15 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-conciliacao-composta-rdc": () => (
+    <PreviewGrid label="Composição de um recebimento">
+      <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">
+        <strong>PIX recebido · R$ 500,00</strong>
+        <p>Honorários · R$ 400,00</p><p>Reembolso · R$ 100,00</p>
+        <p className="border-t pt-2">Falta R$ 0,00</p>
+      </div>
+    </PreviewGrid>
+  ),
   "magalhaes-parcelar-avulso": () => (
     <PreviewGrid label="Prévia de parcelamento de uma despesa">
       <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">

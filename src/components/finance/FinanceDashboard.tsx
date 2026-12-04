@@ -7,12 +7,13 @@ import { Card } from "@/components/ui/card";
 import { useClients } from "@/hooks/use-data";
 import {
   financeBalanceSeries,
+  financeAccountBalance,
   financeStatus,
   financeTotals,
   type FinanceKind,
 } from "@/lib/office-finance";
 import { currency, displayDate, isoToday, type OfficeFinanceData } from "@/lib/office-finance-data";
-import { loadBankOverview } from "@/lib/office-bank";
+import { isRdc, loadBankOverview } from "@/lib/office-bank";
 import { FinanceBalanceChart, FinanceFlowChart, FinanceShareBars } from "./FinanceBalanceChart";
 import {
   Amount,
@@ -319,11 +320,17 @@ export function FinanceDashboard({
           {connection ? (
             <>
               <div>
-                <p className="text-sm text-muted-foreground">Saldo no banco</p>
+                <p className="text-sm text-muted-foreground">Conta corrente · saldo no Sicoob</p>
                 <p className="text-2xl font-semibold tabular-nums">
                   {bankBalance ? currency(bankBalance.amount_cents) : "Aguardando consulta"}
                 </p>
               </div>
+              {ledger.accounts.filter(a => a.active && isRdc(a.name)).map(a => (
+                <div key={a.id} className="rounded-lg border p-3">
+                  <p className="text-sm text-muted-foreground">{a.name} · saldo registrado no sistema</p>
+                  <strong className="tabular-nums">{currency(financeAccountBalance(a, ledger.entries, ledger.settlements, ledger.transfers, today))}</strong>
+                </div>
+              ))}
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 <div>
                   <dt className="text-muted-foreground">Entradas no mês</dt>

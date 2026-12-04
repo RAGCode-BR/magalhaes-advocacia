@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {reconciliationEntries} from './finance-reconciliation';
+import {reconciliationEntries,sameDayCombination} from './finance-reconciliation';
 import type {FinanceEntry} from './office-finance';
 import type {BankTransaction} from './office-bank';
 const bank: BankTransaction={id:'bank',booked_on:'2026-11-17',amount_cents:1000,description:'Pix',settlement_id:null,reconciled_at:null};
@@ -14,4 +14,14 @@ describe('bank reconciliation suggestions',()=>{
   expect(reconciliationEntries(rows,{...bank,amount_cents:-1000},'exemplo')).toHaveLength(1);
   expect(reconciliationEntries(rows,bank,'exemplo')).toHaveLength(0);
  });
+});
+
+it("suggests existing same-day pairs or triples without automatically linking them", () => {
+  const option = (id: string, cents: number, day = "2026-10-15") => ({
+    id, cents, day, description: "Serviço", party: null, kind: "settlement" as const, assign_account: false,
+  });
+  const options = [option("other-day",67480,"2026-10-14"),option("a",60000),option("b",7000),option("c",480)];
+  expect(sameDayCombination(options,"2026-10-15",67480).map(item=>item.id)).toEqual(["a","b","c"]);
+  expect(sameDayCombination(options,"2026-10-15",67000).map(item=>item.id)).toEqual(["a","b"]);
+  expect(sameDayCombination(options,"2026-10-15",68000)).toEqual([]);
 });

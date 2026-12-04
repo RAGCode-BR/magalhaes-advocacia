@@ -28,7 +28,7 @@ import {
   financeRpc,
   type OfficeFinanceData,
 } from "@/lib/office-finance-data";
-import { isSicoobAccount, loadBankOverview } from "@/lib/office-bank";
+import { isRdc, loadBankOverview } from "@/lib/office-bank";
 import { FinanceBank } from "./FinanceBank";
 import { FinanceStatement } from "./FinanceReports";
 import { SicoobLogo } from "./FinanceSheet";
@@ -57,7 +57,7 @@ export function FinanceAccounts({
   });
   const bankAccountId = bank.data?.connection?.account_id;
   const isBank = (account: FinanceAccount) =>
-    account.id === bankAccountId || isSicoobAccount(account.name);
+    account.id === bankAccountId;
   const ordered = [...ledger.accounts].sort(
     (a, b) =>
       Number(b.active) - Number(a.active) ||
@@ -189,7 +189,7 @@ export function FinanceAccounts({
                       {bankAccount && bankBalance
                         ? `No banco: ${currency(bankBalance.amount_cents)}`
                         : account.active
-                          ? "Saldo no sistema"
+                          ? (isRdc(account.name) ? "Saldo do investimento no sistema" : "Saldo no sistema")
                           : "Conta inativa"}
                     </span>
                     <span

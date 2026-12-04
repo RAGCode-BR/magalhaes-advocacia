@@ -12,6 +12,8 @@ import {
   selectClass,
 } from "@/lib/office-finance-data";
 import {
+  isRdc,
+  rdcMovement,
   loadBankOverview,
   useBankCandidates,
   synchronizeBank,
@@ -22,6 +24,7 @@ import {
 } from "@/lib/office-bank";
 import { reconciliationEntries } from "@/lib/finance-reconciliation";
 import { FinanceActionDialog, type FinanceAction } from "./FinanceActionDialog";
+import { BankComposition, BankCompositionDetails } from "./BankComposition";
 import { ReconcileDialog } from "./FinanceBank";
 import { Amount, StatusChip } from "./FinanceSheet";
 
@@ -65,7 +68,7 @@ export function FinanceReconciliation({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [showMore, setShowMore] = useState(false);
-  const [path, setPath] = useState<"open" | null>(null);
+  const [path, setPath] = useState<"open" | "group" | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ transaction: BankTransaction; mode: "link" | "create"; candidate?: string } | null>(null);
   const [action, setAction] = useState<FinanceAction | null>(null);
@@ -79,6 +82,7 @@ export function FinanceReconciliation({
       queryClient.invalidateQueries({ queryKey: ["office-bank-reconciliation", userId] }),
       queryClient.invalidateQueries({ queryKey: ["office-bank", userId] }),
       queryClient.invalidateQueries({ queryKey: ["office-bank-report-rows", userId] }),
+      queryClient.invalidateQueries({ queryKey: ["office-bank-parts", userId] }),
       refreshLedger(),
     ]);
   };
@@ -99,6 +103,8 @@ export function FinanceReconciliation({
   const matches = useBankCandidates(userId, selected && !isReconciled(selected) ? selected.id : undefined);
   const candidates = selected ? reconciliationEntries(ledger.entries, selected, search) : [];
   const account = ledger.accounts.find((item) => item.id === bank.data?.connection?.account_id);
+  const rdcLabel = selected && rdcMovement(selected);
+  const investments = ledger.accounts.filter(a => a.active && isRdc(a.name) && a.id !== account?.id);
   const totals = periodRows.reduce(
     (acc, row) => ({
       credits: acc.credits + Math.max(0, row.amount_cents),
@@ -303,6 +309,7 @@ export function FinanceReconciliation({
                   {isReconciled(selected) ? (
                     <>
                       <p className="text-sm">Esta movimentação já está vinculada ao financeiro.</p>
+                      <BankCompositionDetails parts={selected.parts}/>
                       <Button
                         variant="outline"
                         onClick={() =>
@@ -352,6 +359,17 @@ export function FinanceReconciliation({
                         </section>
                       )}
                       <div className="grid gap-2" aria-label="Situação do lançamento">
+                        {account && rdcLabel && investments.map(rdc => {
+                          const application = selected.amount_cents < 0;
+                          const label = rdcLabel;
+                          return <Button key={rdc.id} variant="outline" className="h-auto justify-start whitespace-normal py-3 text-left" onClick={()=>setAction({
+                            title: label, confirmLabel: "Confirmar transferência no sistema",
+                            explanation: `${currency(Math.abs(selected.amount_cents))} em ${displayDate(selected.booked_on)}, de ${application ? account.name : rdc.name} para ${application ? rdc.name : account.name}. Uma transferência correspondente do mesmo dia será aproveitada. Se ainda não existir, ela será registrada no financeiro e vinculada ao extrato.`,
+                            run:()=>financeRpc("office_bank_record_rdc",{p_transaction:selected.id,p_rdc:rdc.id}),
+                          })}>{label} · {rdc.name}</Button>;
+                        })}
+                        <Button variant={path==="group"?"default":"outline"} className="h-auto justify-start whitespace-normal py-3 text-left"
+                          onClick={()=>setPath("group")}>Vincular vários lançamentos ao mesmo movimento</Button>
                         <Button
                           className="h-auto justify-start whitespace-normal py-3 text-left"
                           variant={path === "open" ? "default" : "outline"}
@@ -377,6 +395,7 @@ export function FinanceReconciliation({
                           Ainda não existe → cadastrar receita ou despesa
                         </Button>
                       </div>
+                      {path === "group" && account && <BankComposition key={selected.id} transaction={selected} account={account} userId={userId} confirm={setAction}/>}
                       {path === "open" && (
                         <>
                           <p className="text-sm text-muted-foreground">

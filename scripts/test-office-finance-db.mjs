@@ -1,3 +1,4 @@
+import { testBankComposition } from "./test-bank-composition-db.mjs";
 import { testBankSettleExisting } from "./test-bank-settle-existing-db.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -162,6 +163,7 @@ try {
     "20261201190000_client_person_types.sql",
     "20261202220000_bank_assign_settlement_account.sql",
     "20261204110000_finance_split_saved_entry.sql",
+    "20261204200000_bank_composition_rdc.sql",
   ]) {
     await owner.query(await readFile(join(root, "supabase/migrations", filename), "utf8"));
   }
@@ -799,6 +801,7 @@ try {
     ).rows[0].n >= 4,
   );
   await testBankSettleExisting({owner,admin,other,outsider});
+  await testBankComposition({owner,admin,outsider});
   console.log(
     "Finance SQL passed: migrations, RLS, retries, overpayment, concurrent operations, quote conversion, recurrence, transfers, services, orders, purchases and history.",
   );

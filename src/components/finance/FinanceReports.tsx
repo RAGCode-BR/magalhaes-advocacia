@@ -1,3 +1,4 @@
+import { isRdc } from "@/lib/office-bank";
 import { useState } from "react";
 import { addDays, addMonths, format, parseISO } from "date-fns";
 import { useClients, useProfiles } from "@/hooks/use-data";
@@ -570,7 +571,7 @@ export function FinanceStatement({
         id: transfer.id + "-out",
         date: transfer.transferred_on,
         description: "Transferência · " + transfer.description,
-        category: "Transferência",
+        category: isRdc(account?.name) ? "Resgate RDC" : "Transferência",
         account: accounts.get(transfer.from_account) ?? "",
         amount: -transfer.amount_cents,
       });
@@ -579,7 +580,7 @@ export function FinanceStatement({
         id: transfer.id + "-in",
         date: transfer.transferred_on,
         description: "Transferência · " + transfer.description,
-        category: "Transferência",
+        category: isRdc(account?.name) ? "Aplicação RDC" : "Transferência",
         account: accounts.get(transfer.to_account) ?? "",
         amount: transfer.amount_cents,
       });
