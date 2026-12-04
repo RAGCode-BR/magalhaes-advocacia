@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-parcelar-avulso"
   | "magalhaes-busca-lancamentos"
   | "magalhaes-baixas-sem-conta"
   | "magalhaes-baixas-compativeis"
@@ -108,6 +109,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-parcelar-avulso-2026-12-04",
+    title: "Parcelar um lançamento já salvo",
+    date: "2026-12-04",
+    preview: "magalhaes-parcelar-avulso",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["Em Detalhes → Editar lançamento, escolha Parcelado para dividir o saldo de uma receita ou despesa avulsa. Confira o primeiro vencimento e o valor de cada parcela antes de confirmar."],
+  },
   {
     id: "magalhaes-busca-lancamentos-2026-12-03",
     title: "Busca em contas a receber e a pagar",

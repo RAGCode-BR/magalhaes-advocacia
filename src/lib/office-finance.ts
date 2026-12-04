@@ -3,6 +3,7 @@ import { addDays, addMonths, format, parseISO } from "date-fns";
 export type FinanceKind = "income" | "expense";
 
 export type FinanceEntry = {
+  updated_at?: string;
   id: string;
   kind: FinanceKind;
   description: string;

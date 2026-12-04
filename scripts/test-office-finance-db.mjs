@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { testBankStatement } from "./test-bank-statement-db.mjs";
 import { testBoletos } from "./test-boletos-db.mjs";
+import { testSavedInstallments } from "./test-finance-saved-installments-db.mjs";
 import { testFinanceRecurrence } from "./test-finance-recurrence-db.mjs";
 import { testContaAzul } from "./test-contaazul-db.mjs";
 import { testBankConnector } from "./test-bank-connector-db.mjs";
@@ -160,12 +161,14 @@ try {
     "20261201170000_finance_settlement_fee.sql",
     "20261201190000_client_person_types.sql",
     "20261202220000_bank_assign_settlement_account.sql",
+    "20261204110000_finance_split_saved_entry.sql",
   ]) {
     await owner.query(await readFile(join(root, "supabase/migrations", filename), "utf8"));
   }
   const admin = await connection();
   const other = await connection();
   const outsider = await connection(outsiderId);
+  await testSavedInstallments({ admin, outsider });
   await testFinanceRecurrence({ admin, outsider });
   await testContaAzul({ owner, admin, outsider, adminId });
   await testBankStatement({ owner, admin, outsider });

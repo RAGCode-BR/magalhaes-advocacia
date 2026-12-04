@@ -1890,6 +1890,16 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-parcelar-avulso": () => (
+    <PreviewGrid label="Prévia de parcelamento de uma despesa">
+      <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">
+        <strong>Editar lançamento · Parcelado</strong>
+        <p>Saldo a parcelar · R$ 120,00</p>
+        <p className="border-t pt-2">1/2 · 10/12 · R$ 60,00</p>
+        <p>2/2 · 10/01 · R$ 60,00</p>
+      </div>
+    </PreviewGrid>
+  ),
   "magalhaes-busca-lancamentos": () => (
     <PreviewGrid label="Busca de lançamentos pelo nome">
       <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">
