@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-reabrir-lancamento"
   | "magalhaes-conciliacao-composta-rdc"
   | "magalhaes-parcelar-avulso"
   | "magalhaes-busca-lancamentos"
@@ -110,6 +111,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-reabrir-lancamento-2026-12-08",
+    title: "Reabrir lançamento pela lista",
+    date: "2026-12-08",
+    preview: "magalhaes-reabrir-lancamento",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["Use Reabrir lançamento na lista de contas a pagar ou a receber. Confira o registro e informe o motivo para devolver o valor a aberto e registrar os estornos no histórico."],
+  },
   {
     id: "magalhaes-conciliacao-composta-rdc-2026-12-04",
     title: "Conciliação com vários lançamentos e conta RDC",

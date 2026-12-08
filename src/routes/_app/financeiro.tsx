@@ -187,6 +187,7 @@ function FinancePage({ userId }: { userId: string }) {
   const [minValue, setMinValue] = useState("");
   const [maxValue, setMaxValue] = useState("");
   const [draft, setDraft] = useState<{ id: string; kind: FinanceKind } | null>(null);
+  const [reopenAction, setReopenAction] = useState<FinanceAction | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [attachmentId, setAttachmentId] = useState<string | null>(null);
 
@@ -307,6 +308,7 @@ function FinancePage({ userId }: { userId: string }) {
 
   return (
     <section className="mx-auto w-full min-w-0 max-w-none space-y-5 p-3 md:p-5">
+      {reopenAction && <FinanceActionDialog action={reopenAction} close={()=>setReopenAction(null)} refresh={refresh}/>}
       {/* Title, new-entry buttons and tabs stay on screen while long lists scroll.
           Solid background on purpose: a backdrop-filter on a sticky header inside the
           scrolling <main> makes Chrome/Safari skip repainting parts of the long
@@ -681,6 +683,17 @@ function FinancePage({ userId }: { userId: string }) {
                         >
                           Detalhes
                         </Button>
+                        {(entry.cancelled_at || entry.settled_cents > 0) && (
+                          <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={event=>{
+                            event.stopPropagation();
+                            setReopenAction({
+                              title: "Reabrir lançamento", confirmLabel: "Reabrir", needsReason: true,
+                              explanation: `Reabrir “${entry.description}”, de ${currency(entry.amount_cents)}. As baixas ativas serão estornadas no financeiro e o valor voltará a ficar em aberto. Informe o motivo para registrar no histórico.`,
+                              successMessage: "Lançamento reaberto.",
+                              run: reason=>financeRpc("office_finance_reopen_entry",{target:entry.id,expected_updated_at:entry.updated_at,reason}),
+                            });
+                          }}>Reabrir lançamento</Button>
+                        )}
                         <Button
                           variant="outline"
                           size="sm"

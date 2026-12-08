@@ -3,7 +3,7 @@ import { APP_UPDATES, formatAppUpdateDate, getVisibleAppUpdates } from "./app-up
 
 describe("application release catalogue", () => {
   it("requires a unique version, date, explanation and preview for every release", () => {
-    expect(APP_UPDATES).toHaveLength(66);
+    expect(APP_UPDATES).toHaveLength(67);
     expect(new Set(APP_UPDATES.map((update) => update.id)).size).toBe(APP_UPDATES.length);
     for (const update of APP_UPDATES) {
       expect(update.id.trim()).not.toBe("");
@@ -45,12 +45,12 @@ describe("application release catalogue", () => {
       expect(updates[0].preview).toBe(workspace === "consultoria" ? "magalhaes-client-person-type" : "crm-free-columns");
       expect(getVisibleAppUpdates(true, workspace)[0].id).toBe(
         workspace === "consultoria"
-          ? "magalhaes-conciliacao-composta-rdc-2026-12-04"
+          ? "magalhaes-reabrir-lancamento-2026-12-08"
           : "crm-colunas-livres-2026-11-23",
       );
       expect(getVisibleAppUpdates(true, workspace).map((update) => update.id)).toContain(
         workspace === "consultoria"
-          ? "magalhaes-parcelar-avulso-2026-12-04"
+          ? "magalhaes-baixas-sem-conta-2026-12-02"
           : "claude-conectar-e-ler-documentos-2026-10-28",
       );
       expect(updates.every((update) => update.audience === "all")).toBe(true);

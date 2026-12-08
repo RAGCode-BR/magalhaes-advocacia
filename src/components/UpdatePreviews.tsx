@@ -1890,6 +1890,14 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-reabrir-lancamento": () => (
+    <PreviewGrid label="Reabertura pela lista">
+      <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">
+        <strong>Despesa de exemplo · R$ 100,00</strong>
+        <p>Quitado → Reabrir lançamento</p><p className="border-t pt-2">Informe o motivo e confirme</p>
+      </div>
+    </PreviewGrid>
+  ),
   "magalhaes-conciliacao-composta-rdc": () => (
     <PreviewGrid label="Composição de um recebimento">
       <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">
