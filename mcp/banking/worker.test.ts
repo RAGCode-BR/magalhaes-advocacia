@@ -79,3 +79,41 @@ describe("bank endpoint access", () => {
     expect(response.status).toBe(400);
   });
 });
+
+describe("statement service", () => {
+  const serviceEnv = {
+    ...env,
+    STATEMENT_SERVICE_URL: "https://statement.example.test",
+    STATEMENT_SERVICE_TOKEN: "example-private-service-token",
+  };
+  it("validates the administrator then sends only the month and the service credential", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(true))
+      .mockResolvedValueOnce(
+        Response.json({ busy: false, count: 2, changed: 1, month: "2026-11" }),
+      );
+    vi.stubGlobal("fetch", fetch);
+    const r = await worker.fetch(
+      new Request("https://bank.test/sync", {
+        method: "POST",
+        headers: { Authorization: "Bearer user-session" },
+        body: '{"month":"2026-11"}',
+      }),
+      serviceEnv,
+    );
+    expect(r.status).toBe(200);
+    const [url, options] = fetch.mock.calls[1];
+    expect(url.href).toBe("https://statement.example.test/sync/2026-11");
+    expect(options.headers.Authorization).toBe("Bearer example-private-service-token");
+    expect(options.redirect).toBe("manual");
+    expect((await r.json()).changed).toBe(1);
+  });
+  it("fails the scheduled run when the statement service is unavailable", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetch);
+    await expect(worker.scheduled({}, serviceEnv)).rejects.toThrow("Falha na atualização agendada");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0][0].pathname).toMatch(/^\/sync\/\d{4}-\d{2}$/);
+  });
+});

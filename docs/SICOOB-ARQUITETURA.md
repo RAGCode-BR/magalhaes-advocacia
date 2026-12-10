@@ -2,6 +2,14 @@
 
 Implementação em 17/11/2026. Escopo: saldo, extrato retroativo da conta corrente, conciliação com baixas e emissão de boletos de honorários.
 
+## Produção em 10/12/2026
+
+A consulta de saldo e extrato roda na Neon Function `sicoobextrato` (Node.js 24), na branch de produção da Magalhães. O Worker continua recebendo o clique em **Atualizar extrato**, validando o administrador e disparando a mesma consulta a cada 30 minutos. A função aceita somente o mês da consulta e uma credencial exclusiva do Worker. Apresenta o certificado A1 diretamente ao Sicoob e grava pelo usuário restrito `magalhaes_sicoob`. A resposta contém apenas a quantidade importada, alterações e horário. Os endpoints de boleto continuam no Worker.
+
+O código da função fica em `mcp/banking/statement-service.ts`. Para republicar esse código, use `neon functions deploy sicoobextrato --src mcp/banking/statement-service.ts --project-id dawn-term-03972586 --branch br-royal-butterfly-b4fmg123`. O Neon mantém as variáveis da implantação anterior. A função usa `SICOOB_CERT_CHAIN` (certificado e intermediários em PEM), `SICOOB_PRIVATE_KEY`, `SICOOB_CLIENT_ID`, `SICOOB_ACCOUNT`, `BANK_CONNECTION_ID`, `STATEMENT_DATABASE_URL` e `STATEMENT_SERVICE_TOKEN`. Esta última credencial é compartilhada exclusivamente entre os dois serviços. Ao renovar o certificado, atualize também o binding de boletos. Para republicar o Worker use `mcp/node_modules/.bin/wrangler deploy --config mcp/banking/wrangler.toml`.
+
+Os detalhes a seguir registram a implantação de novembro.
+
 ## Componentes
 
 | Camada | Implementação |

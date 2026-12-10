@@ -123,3 +123,20 @@ export async function bankJson(fetcher: MtlsFetcher, url: string, init: RequestI
   }
   return response.json();
 }
+
+export function safeError(error: unknown) {
+  if (error instanceof BankError) return error.message;
+  // Only these fixed database validation messages may reach a browser or logs.
+  if (
+    error instanceof Error &&
+    [
+      "O banco alterou uma movimentação conciliada. Revise a conciliação antes de atualizar.",
+      "O honorário mudou. Revise o boleto antes de emitir.",
+      "Aguarde a emissão antes de consultar.",
+      "Boleto do banco não corresponde ao lançamento.",
+      "Conta desativada.",
+    ].includes(error.message)
+  )
+    return error.message;
+  return "Não foi possível atualizar o Sicoob. Os dados anteriores foram preservados. Tente novamente.";
+}

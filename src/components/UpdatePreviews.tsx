@@ -1890,6 +1890,18 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-extrato-automatico": () => (
+    <PreviewGrid label="Consulta mensal do extrato">
+      <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">
+        <strong>Conciliação bancária</strong>
+        <p>Dezembro · Pendentes</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+          <span>Pix recebido · R$ 80,00</span>
+          <span className="rounded border px-2 py-1">Atualizar extrato</span>
+        </div>
+      </div>
+    </PreviewGrid>
+  ),
   "magalhaes-reabrir-lancamento": () => (
     <PreviewGrid label="Reabertura pela lista">
       <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">

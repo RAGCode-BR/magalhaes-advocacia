@@ -1,15 +1,5 @@
-import pg from "pg";
 import { handleBoleto } from "./boletos.ts";
-import {
-  API_URL,
-  TOKEN_URL,
-  BankError,
-  bankBalances,
-  bankJson,
-  bankMonth,
-  bankRows,
-  type MtlsFetcher,
-} from "./sicoob.ts";
+import { BankError, bankMonth, safeError, type MtlsFetcher } from "./sicoob.ts";
 
 interface Env {
   SICOOB_CERT: MtlsFetcher;
@@ -20,121 +10,53 @@ interface Env {
   BANK_CONNECTION_ID: string;
   NEON_DATA_URL: string;
   APP_ORIGIN: string;
+  STATEMENT_SERVICE_URL: string;
+  STATEMENT_SERVICE_TOKEN: string;
 }
-let cached: { client: string; token: string; until: number } | undefined;
-async function token(env: Env) {
-  if (cached?.client === env.SICOOB_CLIENT_ID && cached.until > Date.now()) return cached.token;
-  const body = await bankJson(env.SICOOB_CERT, TOKEN_URL, {
+// Both the admin endpoint and the cron use the same server-to-server call.
+async function synchronize(env: Env, month: string) {
+  bankMonth(month);
+  if (!env.STATEMENT_SERVICE_TOKEN || !env.STATEMENT_SERVICE_URL)
+    throw new BankError("Serviço de extrato não configurado.", "service_config");
+  const target = new URL(env.STATEMENT_SERVICE_URL);
+  if (target.protocol !== "https:" || target.username || target.password)
+    throw new BankError("Endereço do serviço de extrato inválido.", "service_config");
+  const response = await fetch(new URL(`/sync/${month}`, target), {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-    body: new URLSearchParams({
-      grant_type: "client_credentials",
-      client_id: env.SICOOB_CLIENT_ID,
-      scope: "cco_consulta openid",
-    }),
+    headers: { Authorization: `Bearer ${env.STATEMENT_SERVICE_TOKEN}` },
+    redirect: "manual",
+    signal: AbortSignal.timeout(50000),
   });
-  if (typeof body.access_token !== "string" || !body.scope?.split(" ").includes("cco_consulta"))
-    throw new BankError("O Sicoob não autorizou a consulta da conta.", "invalid_token");
-  cached = {
-    client: env.SICOOB_CLIENT_ID,
-    token: body.access_token,
-    until: Date.now() + Math.max(0, Math.min(Number(body.expires_in) || 0, 300) - 60) * 1000,
-  };
-  return cached.token;
-}
-
-function safeError(error: unknown) {
-  if (error instanceof BankError) return error.message;
-  // Only these fixed database validation messages may reach a browser or logs.
-  if (
-    error instanceof Error &&
-    [
-      "O banco alterou uma movimentação conciliada. Revise a conciliação antes de atualizar.",
-      "O honorário mudou. Revise o boleto antes de emitir.",
-      "Aguarde a emissão antes de consultar.",
-      "Boleto do banco não corresponde ao lançamento.",
-      "Conta desativada.",
-    ].includes(error.message)
-  )
-    return error.message;
-  return "Não foi possível atualizar o Sicoob. Os dados anteriores foram preservados. Tente novamente.";
-}
-
-export async function synchronize(env: Env, month: string) {
-  const period = bankMonth(month);
-  if (!/^\d+$/.test(env.SICOOB_ACCOUNT))
-    throw new BankError("Conta bancária não configurada.", "missing_account");
-  const db = new pg.Client({
-    connectionString: env.BANK_DATABASE_URL,
-    connectionTimeoutMillis: 10000,
-    statement_timeout: 15000,
-  });
-  let lease: string | null = null;
-  try {
-    await db.connect();
-    lease = (
-      await db.query("SELECT public.office_bank_sync_claim($1) AS lease", [env.BANK_CONNECTION_ID])
-    ).rows[0].lease;
-    if (!lease)
-      return {
-        busy: true,
-        message:
-          "Uma atualização já está em andamento ou acabou de ser concluída. Aguarde alguns segundos.",
-      };
-    const accessToken = await token(env);
-    const headers = {
-      Authorization: `Bearer ${accessToken}`,
-      client_id: env.SICOOB_CLIENT_ID,
-      Accept: "application/json",
-    };
-    const balance = bankBalances(
-      await bankJson(env.SICOOB_CERT, `${API_URL}saldo?numeroContaCorrente=${env.SICOOB_ACCOUNT}`, {
-        headers,
-      }),
-    );
-    // The official Conta Corrente documentation limits requests to two per second.
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    const query = new URLSearchParams({
-      numeroContaCorrente: env.SICOOB_ACCOUNT,
-      diaInicial: "01",
-      diaFinal: period.through.slice(8),
-      agruparCNAB: "false",
-    });
-    const rows = bankRows(
-      await bankJson(
-        env.SICOOB_CERT,
-        `${API_URL}extrato/${Number(month.slice(5))}/${month.slice(0, 4)}?${query}`,
-        { headers },
-      ),
-      month,
-    );
-    const changed = (
-      await db.query("SELECT public.office_bank_sync_finish($1,$2,$3,$4,$5,NULL) AS changed", [
-        env.BANK_CONNECTION_ID,
-        lease,
-        period.from,
-        JSON.stringify(rows),
-        JSON.stringify(balance),
-      ])
-    ).rows[0].changed;
-    return { busy: false, count: rows.length, changed, month, synced_at: new Date().toISOString() };
-  } catch (error) {
-    if (lease) {
-      try {
-        await db.query("SELECT public.office_bank_sync_finish($1,$2,$3,'[]','[]',$4)", [
-          env.BANK_CONNECTION_ID,
-          lease,
-          period.from,
-          safeError(error),
-        ]);
-      } catch {
-        /* The lease expires even if the database connection was interrupted. */
-      }
-    }
-    throw new BankError(safeError(error), error instanceof BankError ? error.code : "sync_failed");
-  } finally {
-    await db.end().catch(() => {});
+  if (response.status === 502) {
+    const data = await response.json().catch(() => null);
+    if (typeof data?.error === "string" && data.error.length <= 320)
+      throw new BankError(data.error, "statement_failed");
   }
+  if (!response.ok)
+    throw new BankError(
+      "O serviço de extrato está indisponível. Tente novamente.",
+      "service_unavailable",
+    );
+  const result = await response.json();
+  if (result?.busy === true && typeof result.message === "string")
+    return { busy: true, message: result.message };
+  if (
+    result?.busy !== false ||
+    result.month !== month ||
+    !Number.isSafeInteger(result.count) ||
+    result.count < 0 ||
+    !Number.isSafeInteger(result.changed) ||
+    result.changed < 0 ||
+    result.changed > result.count
+  )
+    throw new BankError("Resposta inválida do serviço de extrato.", "service_response");
+  return {
+    busy: false,
+    month,
+    count: result.count,
+    changed: result.changed,
+    synced_at: result.synced_at,
+  };
 }
 
 function json(value: unknown, status = 200, origin?: string) {
@@ -253,12 +175,14 @@ export default {
       .format(new Date())
       .slice(0, 7);
     try {
-      await synchronize(env, month);
+      const result = await synchronize(env, month);
+      console.info("bank_scheduled_sync", month, result.busy ? "busy" : "completed");
     } catch (error) {
       console.error(
         "bank_scheduled_sync_failed",
         error instanceof BankError ? error.code : "sync_failed",
       );
+      throw new Error("Falha na atualização agendada do extrato.");
     }
   },
 };

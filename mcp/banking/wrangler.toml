@@ -5,6 +5,7 @@ compatibility_date = "2026-11-17"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
+STATEMENT_SERVICE_URL = "https://br-royal-butterfly-b4fmg123-sicoobextrato.compute.c-6.us-east-2.aws.neon.tech"
 APP_ORIGIN = "https://ragcode-br.github.io"
 NEON_DATA_URL = "https://ep-weathered-hat-b4vy9dtp.apirest.c-6.us-east-2.aws.neon.tech/magalhaes/rest/v1"
 BANK_CONNECTION_ID = "11a420b0-0469-4895-b16d-68dbdb5a83e4"
@@ -20,4 +21,4 @@ crons = ["*/30 * * * *"]
 enabled = true
 
 # Server-only secrets, configured with Wrangler, never VITE_ variables:
-# SICOOB_CLIENT_ID, SICOOB_ACCOUNT, SICOOB_BENEFICIARY, BANK_DATABASE_URL
+# SICOOB_CLIENT_ID, SICOOB_ACCOUNT, SICOOB_BENEFICIARY, BANK_DATABASE_URL, STATEMENT_SERVICE_TOKEN

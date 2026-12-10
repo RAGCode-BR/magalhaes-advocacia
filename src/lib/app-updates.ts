@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-extrato-automatico"
   | "magalhaes-reabrir-lancamento"
   | "magalhaes-conciliacao-composta-rdc"
   | "magalhaes-parcelar-avulso"
@@ -111,6 +112,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-extrato-automatico-2026-12-10",
+    title: "Atualização do extrato Sicoob restabelecida",
+    date: "2026-12-10",
+    preview: "magalhaes-extrato-automatico",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["O sistema consulta o extrato do mês a cada 30 minutos. Para consultar outro mês, selecione o período em Conciliação bancária e clique em Atualizar extrato."],
+  },
   {
     id: "magalhaes-reabrir-lancamento-2026-12-08",
     title: "Reabrir lançamento pela lista",
