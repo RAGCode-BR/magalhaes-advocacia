@@ -36,6 +36,16 @@ describe("Sicoob import", () => {
     expect(bankCents("0.29")).toBe(29);
     expect(bankCents("-12.01")).toBe(-1201);
   });
+  it("uses numeric bank documents as supporting evidence for a changed ID", () => {
+    const rows = ["0042319", "PIX", "0000", undefined].map((numeroDocumento, index) => ({
+      ...movement,
+      transactionId: String(index),
+      numeroDocumento,
+    }));
+    expect(
+      bankRows({ resultado: { transacoes: rows } }, "2026-11").map((r) => r.bank_document),
+    ).toEqual(["0042319", null, null, null]);
+  });
   it("rejects incomplete responses, unknown directions, duplicate IDs and invalid dates", () => {
     for (const rows of [
       [movement, movement],

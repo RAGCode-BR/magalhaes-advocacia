@@ -89,10 +89,11 @@ export async function synchronize(env: StatementEnv, month: string) {
       month,
     );
     const changed = (
-      await db.query("SELECT public.office_bank_sync_finish($1,$2,$3,$4,$5,NULL) AS changed", [
+      await db.query("SELECT public.office_bank_apply_statement($1,$2,$3,$4,$5,$6) AS changed", [
         env.BANK_CONNECTION_ID,
         lease,
         period.from,
+        period.through,
         JSON.stringify(rows),
         JSON.stringify(balance),
       ])

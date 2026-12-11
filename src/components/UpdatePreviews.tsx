@@ -1890,6 +1890,15 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-extrato-id-substituido": () => (
+    <PreviewGrid label="Conferência de uma saída no extrato">
+      <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">
+        <strong>Extrato Sicoob · 1 saída</strong>
+        <p className="flex justify-between gap-2 border-t pt-2"><span>Débito de convênio</span><span>R$ 80,00</span></p>
+        <p>Conciliação bancária · 1 pendente</p>
+      </div>
+    </PreviewGrid>
+  ),
   "magalhaes-extrato-automatico": () => (
     <PreviewGrid label="Consulta mensal do extrato">
       <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">

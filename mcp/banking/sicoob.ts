@@ -3,6 +3,7 @@ export const TOKEN_URL =
 export const API_URL = "https://api.sicoob.com.br/conta-corrente/v4/";
 export type BankRow = {
   external_id: string;
+  bank_document: string | null;
   booked_on: string;
   description: string;
   amount_cents: number;
@@ -87,6 +88,12 @@ export function bankRows(body: any, month: string): BankRow[] {
     if (!description) throw new BankError("Movimentação sem descrição.", "invalid_transaction");
     return {
       external_id: id,
+      bank_document:
+        typeof row.numeroDocumento === "string" &&
+        /^\d{4,64}$/.test(row.numeroDocumento) &&
+        /[1-9]/.test(row.numeroDocumento)
+          ? row.numeroDocumento
+          : null,
       booked_on: day,
       description,
       amount_cents: row.tipo === "DEBITO" ? -value : value,
@@ -130,6 +137,7 @@ export function safeError(error: unknown) {
   if (
     error instanceof Error &&
     [
+      "O extrato do Sicoob deixou de listar uma movimentação. Confira o período antes de atualizar.",
       "O banco alterou uma movimentação conciliada. Revise a conciliação antes de atualizar.",
       "O honorário mudou. Revise o boleto antes de emitir.",
       "Aguarde a emissão antes de consultar.",

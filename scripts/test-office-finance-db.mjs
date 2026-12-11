@@ -165,6 +165,7 @@ try {
     "20261204110000_finance_split_saved_entry.sql",
     "20261204200000_bank_composition_rdc.sql",
     "20261208220000_finance_reopen_entry.sql",
+    "20261211100000_sicoob_statement_snapshot.sql",
   ]) {
     await owner.query(await readFile(join(root, "supabase/migrations", filename), "utf8"));
   }

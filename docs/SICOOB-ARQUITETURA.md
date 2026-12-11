@@ -2,6 +2,10 @@
 
 Implementação em 17/11/2026. Escopo: saldo, extrato retroativo da conta corrente, conciliação com baixas e emissão de boletos de honorários.
 
+## Conferência do extrato em 11/12/2026
+
+O Sicoob pode substituir o identificador de um movimento entre consultas. A importação de saldo e extrato usa a lista completa do primeiro dia do mês até o dia consultado. Quando um identificador some e há um movimento correspondente no retorno, o sistema arquiva a versão anterior fora do extrato ativo. Dois débitos iguais que continuam presentes no banco seguem como dois movimentos. Para um item conciliado, o vínculo só acompanha a troca quando o documento bancário numérico, data, valor e descrição permitem identificar a substituição de forma única. Ausências sem correspondência ou alterações ambíguas de itens conciliados interrompem a atualização e preservam os registros para conferência.
+
 ## Produção em 10/12/2026
 
 A consulta de saldo e extrato roda na Neon Function `sicoobextrato` (Node.js 24), na branch de produção da Magalhães. O Worker continua recebendo o clique em **Atualizar extrato**, validando o administrador e disparando a mesma consulta a cada 30 minutos. A função aceita somente o mês da consulta e uma credencial exclusiva do Worker. Apresenta o certificado A1 diretamente ao Sicoob e grava pelo usuário restrito `magalhaes_sicoob`. A resposta contém apenas a quantidade importada, alterações e horário. Os endpoints de boleto continuam no Worker.
@@ -35,7 +39,7 @@ flowchart LR
 
 - A conta corrente autorizada pelo banco é vinculada à conta financeira **Sicoob · Conta corrente**. A abertura em 01/01/2026 foi recalculada pelo saldo atual confirmado menos a soma dos 39 movimentos retornados entre janeiro e novembro, antes de existirem baixas na conta, com registro em histórico. O campo `saldoAnterior` da API retornou o mesmo valor para consultas de períodos diferentes e não foi usado como abertura do mês. Isso não cria baixas de honorários ou despesas.
 - O Worker consulta o mês corrente a cada 30 minutos, pelo calendário de São Paulo. O botão **Atualizar extrato** consulta o mês escolhido. Meses anteriores dependem da disponibilidade do histórico na API do banco.
-- A API utilizada retorna o mês em uma resposta, com `transactionId` estável. O importador rejeita resposta incompleta, identificadores repetidos, valores ou datas inválidos; não inventa identificadores por data/valor. Valores iguais de pagamentos distintos continuam sendo movimentos distintos.
+- A API utilizada retorna o mês em uma resposta, com `transactionId`. O importador rejeita resposta incompleta, identificadores repetidos, valores ou datas inválidos; não inventa identificadores por data/valor. Valores iguais de pagamentos distintos continuam sendo movimentos distintos.
 - Cada importação usa uma transação SQL e uma trava temporária por conexão. Repetir a consulta atualiza somente movimentos alterados; não duplica lançamentos. Falhas preservam os dados anteriores e aparecem na tela junto à última atualização concluída.
 - O saldo atual informado pelo banco aparece separado das entradas e saídas do mês. Limite de crédito e bloqueios ficam registrados separadamente. O limite não é somado ao saldo.
 - A lista consulta até 51 registros para apresentar páginas de 50, usando data/identificador como cursor. Totais mensais são calculados no servidor. Abrir a tela não dispara consultas no Sicoob por usuário.

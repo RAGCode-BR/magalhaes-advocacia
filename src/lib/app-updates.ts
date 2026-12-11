@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-extrato-id-substituido"
   | "magalhaes-extrato-automatico"
   | "magalhaes-reabrir-lancamento"
   | "magalhaes-conciliacao-composta-rdc"
@@ -112,6 +113,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-extrato-id-substituido-2026-12-11",
+    title: "Conferência de movimentos repetidos no extrato",
+    date: "2026-12-11",
+    preview: "magalhaes-extrato-id-substituido",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["A atualização confere os movimentos com o extrato do Sicoob. Se o banco substituir o identificador de uma saída, a versão anterior sai da lista de pendentes após a conferência. Pagamentos distintos com o mesmo valor continuam disponíveis para conciliar."],
+  },
   {
     id: "magalhaes-extrato-automatico-2026-12-10",
     title: "Atualização do extrato Sicoob restabelecida",

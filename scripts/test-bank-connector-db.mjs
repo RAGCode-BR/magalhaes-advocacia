@@ -236,6 +236,43 @@ export async function testBankConnector({ owner, admin, other, outsider, connect
   assert.equal(state.last_error, "Falha de teste");
   assert.equal(state.syncing_since, null);
   assert.ok(state.last_success_at);
+  // A complete December snapshot replaces a provisional debit. Two entries
+  // that coexist in the actual statement, even with identical fields, both count.
+  const demo = { external_id: "provisional", booked_on: "2026-12-01", amount_cents: 10000, description: "Teste de extrato", bank_document: "1234567" };
+  const confirmed = { ...demo, external_id: "booked" };
+  const another = { ...demo, external_id: "other-real-payment", bank_document: "7654321" };
+  const apply = async (list, balanceList = balances, through = "2026-12-01") => {
+    await owner.query("UPDATE public.office_bank_connections SET syncing_since=NULL,sync_lease=NULL WHERE id=$1",[id]);
+    await release();
+    const lease = await claim();
+    return importer.query("SELECT public.office_bank_apply_statement($1,$2,'2026-12-01',$3,$4,$5) AS n",
+      [id, lease, through, JSON.stringify(list), JSON.stringify(balanceList)]);
+  };
+  const dec = async () => (await owner.query(
+    "SELECT id,external_id FROM public.office_bank_transactions WHERE connection_id=$1 AND booked_on='2026-12-01' ORDER BY external_id", [id])).rows;
+  // Simulate the legacy importer having already inserted both identifiers.
+  await owner.query("INSERT INTO public.office_bank_transactions(connection_id,external_id,booked_on,amount_cents,description) SELECT $1,r.external_id,r.booked_on,r.amount_cents,r.description FROM jsonb_to_recordset($2) r(external_id text,booked_on date,amount_cents bigint,description text)",
+    [id, JSON.stringify([demo,confirmed])]);
+  assert.equal((await apply([confirmed,another])).rows[0].n,1);
+  const canonical = await dec();
+  assert.deepEqual(canonical.map(r=>r.external_id), ["booked","other-real-payment"]);
+  assert.equal((await apply([confirmed,another])).rows[0].n,0);
+  const versions = async () => (await owner.query("SELECT count(*)::int n FROM public.office_bank_transaction_versions WHERE connection_id=$1",[id])).rows[0].n;
+  assert.equal(await versions(),1);
+  const existing = await settle();
+  await admin.query("SELECT public.office_bank_reconcile($1,$2)", [canonical[0].id,existing]);
+  const renamed = { ...confirmed, external_id:"later-bank-id" };
+  assert.equal((await apply([renamed,another])).rows[0].n,1);
+  assert.equal((await dec())[0].id,canonical[0].id);
+  assert.equal((await owner.query("SELECT settlement_id FROM public.office_bank_reconciliations WHERE transaction_id=$1",[canonical[0].id])).rows[0].settlement_id,existing);
+  await assert.rejects(apply([{...renamed,external_id:"ambiguous-a"},{...renamed,external_id:"ambiguous-b"},another]), /conciliada/);
+  await assert.rejects(apply([]), /deixou de listar/);
+  await assert.rejects(apply([{...renamed,booked_on:"2026-12-02"},another]), /fora do período/);
+  await assert.rejects(apply([renamed,{...another,external_id:"new-id"}],[]), /incompleta/);
+  assert.deepEqual((await dec()).map(r=>r.external_id),["later-bank-id","other-real-payment"]);
+  assert.equal(await versions(),2,"failed snapshots roll back archival and changes");
+  await assert.rejects(admin.query("SELECT * FROM public.office_bank_transaction_versions"),{code:"42501"});
+  await assert.rejects(admin.query("SELECT public.office_bank_apply_statement($1,$1,current_date,current_date,'[]','[]')",[id]),{code:"42501"});
   console.log(
     "Bank connector SQL passed: restricted importer, leases, atomic imports, pagination, reconciliation, concurrency and reversal guards.",
   );
