@@ -166,12 +166,36 @@ try {
     "20261204200000_bank_composition_rdc.sql",
     "20261208220000_finance_reopen_entry.sql",
     "20261211100000_sicoob_statement_snapshot.sql",
+    "20261215120000_finance_card_payment_methods.sql",
   ]) {
     await owner.query(await readFile(join(root, "supabase/migrations", filename), "utf8"));
   }
   const admin = await connection();
   const other = await connection();
   const outsider = await connection(outsiderId);
+  await admin.query("BEGIN");
+  const cardEntry = await entry(admin);
+  for (const method of ["card", "credit_card", "debit_card"]) {
+    await admin.query(
+      `INSERT INTO public.office_finance_settlements(id,entry_id,amount_cents,settled_on,payment_method)
+       VALUES($1,$2,1000,'2026-12-15',$3)`,
+      [randomUUID(), cardEntry, method],
+    );
+  }
+  const cardPayments = await admin.query(
+    "SELECT payment_method FROM public.office_finance_settlements WHERE entry_id=$1 ORDER BY payment_method",
+    [cardEntry],
+  );
+  assert.deepEqual(cardPayments.rows.map(row => row.payment_method), ["card", "credit_card", "debit_card"]);
+  await assertBalance(admin, cardEntry, 3000);
+  await assert.rejects(
+    admin.query(
+      "INSERT INTO public.office_finance_settlements(id,entry_id,amount_cents,settled_on,payment_method) VALUES($1,$2,1000,'2026-12-15','invalid')",
+      [randomUUID(), cardEntry],
+    ),
+    { code: "23514", constraint: "office_finance_settlements_payment_method_check" },
+  );
+  await admin.query("ROLLBACK");
   await testSavedInstallments({ admin, outsider });
   await testFinanceRecurrence({ admin, outsider });
   await testContaAzul({ owner, admin, outsider, adminId });

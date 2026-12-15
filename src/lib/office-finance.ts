@@ -57,13 +57,25 @@ export function financeEntrySearch(query: string) {
   };
 }
 
+export const financePaymentMethods = {
+  pix: "Pix",
+  cash: "Dinheiro",
+  transfer: "Transferência",
+  credit_card: "Cartão de crédito",
+  debit_card: "Cartão de débito",
+  boleto: "Boleto",
+  other: "Outros",
+} as const;
+
+export const financePaymentLabels = { ...financePaymentMethods, card: "Cartão" } as const;
+
 export type FinanceSettlement = {
   id: string;
   entry_id: string;
   amount_cents: number;
   settled_on: string;
   account_id?: string | null;
-  payment_method?: string;
+  payment_method?: keyof typeof financePaymentLabels;
   reversed_at?: string | null;
   reversal_reason?: string | null;
   principal_cents?: number;

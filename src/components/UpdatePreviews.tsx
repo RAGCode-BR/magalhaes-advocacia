@@ -1890,6 +1890,20 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-baixa-cartoes": () => (
+    <PreviewGrid label="Formas de pagamento na baixa manual">
+      <div className="mx-auto w-full max-w-xs space-y-2 rounded-xl border bg-background p-4 text-xs">
+        <strong>Registrar baixa manual</strong>
+        <p className="text-muted-foreground">Forma de pagamento</p>
+        <div className="overflow-hidden rounded-lg border">
+          <div className="flex items-center justify-between gap-2 bg-primary/10 px-3 py-2 text-primary">
+            Cartão de crédito <CheckCircle2 className="h-4 w-4 shrink-0" />
+          </div>
+          <div className="border-t px-3 py-2">Cartão de débito</div>
+        </div>
+      </div>
+    </PreviewGrid>
+  ),
   "magalhaes-extrato-id-substituido": () => (
     <PreviewGrid label="Conferência de uma saída no extrato">
       <div className="space-y-2 rounded-xl border bg-background p-4 text-xs">

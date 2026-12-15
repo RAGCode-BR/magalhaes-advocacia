@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-baixa-cartoes"
   | "magalhaes-extrato-id-substituido"
   | "magalhaes-extrato-automatico"
   | "magalhaes-reabrir-lancamento"
@@ -113,6 +114,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-baixa-cartoes-2026-12-15",
+    title: "Crédito e débito na baixa manual",
+    date: "2026-12-15",
+    preview: "magalhaes-baixa-cartoes",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["Ao registrar um pagamento ou recebimento, escolha Cartão de crédito ou Cartão de débito. O histórico mostra a forma escolhida e mantém as baixas antigas como Cartão quando o tipo não foi informado."],
+  },
   {
     id: "magalhaes-extrato-id-substituido-2026-12-11",
     title: "Conferência de movimentos repetidos no extrato",

@@ -32,6 +32,8 @@ import {
   type FinanceFrequency,
   financeStatus,
   financeLedgerBuckets,
+  financePaymentLabels,
+  financePaymentMethods,
   financeSettlementAmounts,
   type FinanceEntry,
   type FinanceKind,
@@ -1279,12 +1281,9 @@ function EntryDetails({
             <label className={fieldClass}>
               Forma de pagamento
               <select name="method" className={selectClass} defaultValue="pix">
-                <option value="pix">Pix</option>
-                <option value="cash">Dinheiro</option>
-                <option value="transfer">Transferência</option>
-                <option value="card">Cartão</option>
-                <option value="boleto">Boleto</option>
-                <option value="other">Outros</option>
+                {Object.entries(financePaymentMethods).map(([method, label]) => (
+                  <option key={method} value={method}>{label}</option>
+                ))}
               </select>
             </label>
             <Button disabled={settle.isPending}>
@@ -1301,6 +1300,7 @@ function EntryDetails({
                 .map((item) => (
                   <li key={item.id}>
                     {displayDate(item.settled_on)} · {currency(item.amount_cents)}
+                    {item.payment_method && <> · {financePaymentLabels[item.payment_method]}</>}
                     <span className="ml-2 text-muted-foreground">
                       {accounts.find((account) => account.id === item.account_id)?.name}
                     </span>
