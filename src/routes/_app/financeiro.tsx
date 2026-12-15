@@ -1,6 +1,6 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
@@ -9,6 +9,7 @@ import { financeShortcut } from "@/lib/finance-shortcuts";
 import { OPEN_OVERLAY_SELECTOR } from "@/lib/keyboard-screen-nav";
 import { FinanceReconciliation } from "@/components/finance/FinanceReconciliation";
 import { FinanceAttachments } from "@/components/finance/FinanceAttachments";
+import { ManualSettlementForm, type ManualSettlement } from "@/components/finance/ManualSettlementForm";
 import { ClientPicker } from "@/components/ClientPicker";
 import { SuggestInput } from "@/components/SuggestInput";
 import { Button } from "@/components/ui/button";
@@ -33,8 +34,6 @@ import {
   financeStatus,
   financeLedgerBuckets,
   financePaymentLabels,
-  financePaymentMethods,
-  financeSettlementAmounts,
   type FinanceEntry,
   type FinanceKind,
   isSupersededImport,
@@ -1107,23 +1106,11 @@ function EntryDetails({
   const remaining = entry.cancelled_at ? 0 : entry.amount_cents - entry.settled_cents;
 
   const settle = useMutation({
-    mutationFn: async (form: FormData) => {
-      const amount = financeCents(String(form.get("amount")));
-      if (!amount || amount > remaining)
-        throw new Error("Informe um valor dentro do saldo em aberto.");
+    mutationFn: async (settlement: ManualSettlement) => {
       await insertFinance("office_finance_settlements", {
         id: settlementId,
         entry_id: entry.id,
-        ...financeSettlementAmounts(
-          amount,
-          financeCents(String(form.get("interest") || "0")),
-          financeCents(String(form.get("fine") || "0")),
-          financeCents(String(form.get("discount") || "0")),
-          remaining,
-        ),
-        settled_on: form.get("date"),
-        account_id: form.get("account") || null,
-        payment_method: form.get("method"),
+        ...settlement,
       });
     },
     onSuccess: async () => {
@@ -1133,10 +1120,6 @@ function EntryDetails({
     },
     onError: (error: Error) => toast.error(error.message || "Não foi possível registrar a baixa."),
   });
-  function submitSettlement(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!settle.isPending) settle.mutate(new FormData(event.currentTarget));
-  }
 
   if (attachmentsOpen)
     return (
@@ -1223,73 +1206,15 @@ function EntryDetails({
           </p>
         )}
         {remaining > 0 && !entry.cancelled_at && (
-          <form
-            className="grid gap-3 rounded-lg border p-3"
-            key={settlementId}
-            onSubmit={submitSettlement}
-          >
-            <h3 className="font-medium">Registrar baixa manual</h3>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className={fieldClass}>
-                Principal da parcela em R$
-                <Input
-                  name="amount"
-                  required
-                  inputMode="decimal"
-                  defaultValue={(remaining / 100).toFixed(2).replace(".", ",")}
-                />
-              </label>
-              <label className={fieldClass}>
-                Data da baixa
-                <Input name="date" type="date" required max={today} defaultValue={today} />
-              </label>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                ["interest", "Juros"],
-                ["fine", "Multa"],
-                ["discount", "Desconto"],
-              ].map(([name, label]) => (
-                <label key={name} className={fieldClass}>
-                  {label} (R$)
-                  <Input
-                    name={name}
-                    inputMode="decimal"
-                    defaultValue="0,00"
-                    pattern="[0-9]+([.,][0-9]{1,2})?"
-                  />
-                </label>
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              O principal reduz o saldo da parcela. Juros e multa aumentam o valor pago; o desconto
-              reduz esse valor.
-            </p>
-            <label className={fieldClass}>
-              Conta de recebimento ou pagamento
-              <select name="account" className={selectClass} defaultValue="">
-                <option value="">Sem conta informada</option>
-                {accounts
-                  .filter((account) => account.active)
-                  .map((account) => (
-                    <option key={account.id} value={account.id}>
-                      {account.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label className={fieldClass}>
-              Forma de pagamento
-              <select name="method" className={selectClass} defaultValue="pix">
-                {Object.entries(financePaymentMethods).map(([method, label]) => (
-                  <option key={method} value={method}>{label}</option>
-                ))}
-              </select>
-            </label>
-            <Button disabled={settle.isPending}>
-              {settle.isPending ? "Registrando…" : "Registrar baixa"}
-            </Button>
-          </form>
+          <ManualSettlementForm
+            key={`${settlementId}-${remaining}`}
+            kind={entry.kind}
+            remaining={remaining}
+            accounts={accounts}
+            today={today}
+            pending={settle.isPending}
+            register={settle.mutate}
+          />
         )}
         {settlements.length > 0 && (
           <section>
@@ -1299,7 +1224,7 @@ function EntryDetails({
                 .sort((a, b) => b.settled_on.localeCompare(a.settled_on))
                 .map((item) => (
                   <li key={item.id}>
-                    {displayDate(item.settled_on)} · {currency(item.amount_cents)}
+                    {displayDate(item.settled_on)} · {item.fee_cents ? "Líquido " : ""}{currency(item.amount_cents)}
                     {item.payment_method && <> · {financePaymentLabels[item.payment_method]}</>}
                     <span className="ml-2 text-muted-foreground">
                       {accounts.find((account) => account.id === item.account_id)?.name}

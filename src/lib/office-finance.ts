@@ -87,14 +87,18 @@ export type FinanceSettlement = {
   import_batch_id?: string | null;
 };
 
-export function financeCents(value: string) {
+export function parseFinanceCents(value: string) {
   const reais = value.trim().replace(/^R\$\s*/i, "");
   const grouped = /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(reais);
   const normalized = grouped ? reais.replace(/\./g, "") : reais;
   const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(normalized);
-  if (!match) return 0;
+  if (!match) return null;
   const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
-  return cents <= 2147483647 ? cents : 0;
+  return cents <= 2147483647 ? cents : null;
+}
+
+export function financeCents(value: string) {
+  return parseFinanceCents(value) ?? 0;
 }
 
 export function financeInstallments(cents: number, count: number, dueDate: string) {
@@ -166,12 +170,28 @@ export function financeStatus(entry: FinanceEntry, today: string) {
   return entry.settled_cents ? "Parcial" : "Em aberto";
 }
 
+export type FinanceCardFee = { unit: "amount" | "percent"; value: string };
+
+function cardFeeCents(gross: number, fee?: FinanceCardFee) {
+  if (!fee?.value.trim()) return 0;
+  if (fee.unit === "amount") {
+    const cents = parseFinanceCents(fee.value);
+    if (cents === null) throw new Error("Informe uma tarifa válida em reais.");
+    return cents;
+  }
+  const rate = /^(\d{1,2})(?:[.,](\d{1,4}))?\s*%?$/.exec(fee.value.trim());
+  if (!rate) throw new Error("Informe uma taxa de 0 a menos de 100%, com até 4 casas decimais.");
+  const units = Number(rate[1]) * 10000 + Number((rate[2] ?? "").padEnd(4, "0"));
+  return Math.round((gross * units) / 1000000);
+}
+
 export function financeSettlementAmounts(
   principal: number,
   interest: number,
   fine: number,
   discount: number,
   remaining: number,
+  fee?: FinanceCardFee,
 ) {
   if (
     ![principal, interest, fine, discount].every(
@@ -181,11 +201,14 @@ export function financeSettlementAmounts(
     principal > remaining
   )
     throw new Error("Confira o principal e os ajustes da baixa.");
-  const net = principal + interest + fine - discount;
-  if (net <= 0 || net > 2147483647)
+  const gross = principal + interest + fine - discount;
+  if (gross <= 0 || gross > 2147483647)
     throw new Error("O valor pago precisa ser positivo. Confira o desconto.");
+  const feeCents = cardFeeCents(gross, fee);
+  if (feeCents >= gross) throw new Error("A tarifa deve ser menor que o valor pago pelo cliente.");
   return {
-    amount_cents: net,
+    amount_cents: gross - feeCents,
+    fee_cents: feeCents,
     principal_cents: principal,
     interest_cents: interest,
     fine_cents: fine,

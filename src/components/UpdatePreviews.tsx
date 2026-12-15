@@ -1890,6 +1890,21 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-tarifa-maquininha": () => (
+    <PreviewGrid label="Tarifa da maquininha e valor líquido da baixa">
+      <div className="mx-auto w-full max-w-xs space-y-2 rounded-xl border bg-background p-4 text-xs tabular-nums">
+        <strong>Cartão de débito</strong>
+        <div className="flex flex-wrap justify-between gap-1 rounded-lg border p-2">
+          <span>Tarifa da maquininha</span><strong>1,50%</strong>
+        </div>
+        <p className="flex flex-wrap justify-between gap-1"><span>Pago pelo cliente</span><span>R$ 200,00</span></p>
+        <p className="flex flex-wrap justify-between gap-1 text-muted-foreground"><span>Tarifa</span><span>−R$ 3,00</span></p>
+        <p className="flex flex-wrap justify-between gap-1 border-t pt-2 font-semibold text-primary">
+          <span>Líquido na conta</span><span>R$ 197,00</span>
+        </p>
+      </div>
+    </PreviewGrid>
+  ),
   "magalhaes-baixa-cartoes": () => (
     <PreviewGrid label="Formas de pagamento na baixa manual">
       <div className="mx-auto w-full max-w-xs space-y-2 rounded-xl border bg-background p-4 text-xs">

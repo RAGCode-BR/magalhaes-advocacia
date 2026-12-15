@@ -52,11 +52,35 @@ describe("office finance", () => {
   it("separates the principal consumed from cash with interest and discounts", () => {
     expect(financeSettlementAmounts(6000, 100, 0, 500, 10000)).toEqual({
       principal_cents: 6000, interest_cents: 100, fine_cents: 0,
-      discount_cents: 500, amount_cents: 5600,
+      discount_cents: 500, amount_cents: 5600, fee_cents: 0,
     });
     expect(() => financeSettlementAmounts(6000, 0, 0, 0, 5000)).toThrow();
     expect(() => financeSettlementAmounts(100, 0, 0, 101, 100)).toThrow();
     expect(() => financeSettlementAmounts(100, -1, 0, 0, 100)).toThrow();
+  });
+  it("settles the full principal while recognizing only the net card deposit", () => {
+    const received = financeSettlementAmounts(750000, 0, 0, 0, 750000, { unit: "percent", value: "1,33" });
+    expect(received).toEqual({
+      principal_cents: 750000, fee_cents: 9975, amount_cents: 740025,
+      interest_cents: 0, fine_cents: 0, discount_cents: 0,
+    });
+    expect(financeSettlementAmounts(750000, 0, 0, 0, 750000, { unit: "amount", value: "99,75" })).toEqual(received);
+    const settled = { ...entry, amount_cents: 750000, settled_cents: received.principal_cents };
+    const payment = { ...received, entry_id: entry.id, id: "card", settled_on: "2026-12-15" };
+    const { buckets } = financeLedgerBuckets([settled], [payment], "2026-12-15");
+    expect(buckets.settled).toEqual({ cents: 740025, count: 1 });
+    expect(buckets.overdue.cents).toBe(0);
+    expect(financeStatus(settled, "2026-12-15")).toBe("Quitado");
+  });
+  it("calculates the tariff on the adjusted partial payment and rounds once to the cent", () => {
+    const partial = financeSettlementAmounts(5000, 100, 50, 200, 10000, { unit: "percent", value: "1.00%" });
+    expect(partial).toMatchObject({ principal_cents: 5000, fee_cents: 50, discount_cents: 200, amount_cents: 4900 });
+    for (const value of ["-2", "100", "0,00001", "abc", "99,9999"]) {
+      expect(() => financeSettlementAmounts(100, 0, 0, 0, 100, { unit: "percent", value })).toThrow();
+    }
+    for (const value of ["-1", "1,00", "2,00", "inválido"]) {
+      expect(() => financeSettlementAmounts(100, 0, 0, 0, 100, { unit: "amount", value })).toThrow();
+    }
   });
   it("counts partial cash and outstanding principal, excluding reversals and disregarded titles", () => {
     const partial = { ...entry, settled_cents: 6000 };

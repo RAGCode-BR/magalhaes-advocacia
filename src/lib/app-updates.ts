@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-tarifa-maquininha"
   | "magalhaes-baixa-cartoes"
   | "magalhaes-extrato-id-substituido"
   | "magalhaes-extrato-automatico"
@@ -114,6 +115,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-tarifa-maquininha-2026-12-15",
+    title: "Tarifa da maquininha no recebimento",
+    date: "2026-12-15",
+    preview: "magalhaes-tarifa-maquininha",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["Ao receber no cartão de crédito ou débito, informe a tarifa em percentual ou reais na baixa manual. Confira o líquido antes de salvar. O cliente recebe a baixa pelo principal e a conciliação usa o valor que entrou na conta, sem lançar outra despesa."],
+  },
   {
     id: "magalhaes-baixa-cartoes-2026-12-15",
     title: "Crédito e débito na baixa manual",
