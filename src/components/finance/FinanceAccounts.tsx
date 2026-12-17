@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeftRight, Layers, Pencil, Plus, Wallet } from "lucide-react";
 import { FinanceBalanceChart } from "./FinanceBalanceChart";
+import { AccountActions, AdjustmentHistory } from "./AccountAdjustments";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -223,6 +224,9 @@ export function FinanceAccounts({
           <h3 className="font-semibold">
             {selected ? `Extrato · ${selected.name}` : "Extrato de todas as contas"}
           </h3>
+          {selected?.can_adjust && (
+            <AccountActions key={selected.id} account={selected} ledger={ledger} refresh={refresh} edit={() => setEditing(selected)} />
+          )}
           {selected && isBank(selected) && (
             <div
               className="flex rounded-md border p-0.5"
@@ -252,6 +256,7 @@ export function FinanceAccounts({
             </div>
           )}
         </div>
+        {selected && <AdjustmentHistory key={selected.id} account={selected} ledger={ledger} refresh={refresh} />}
         {selected && isBank(selected) && view === "bank" ? (
           <FinanceBank userId={userId} />
         ) : (

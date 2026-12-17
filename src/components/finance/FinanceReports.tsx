@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   financeAccountBalance,
+  statementAdjustments,
   financeCsv,
   financeDre,
   financeDailyFlow,
@@ -547,6 +548,7 @@ export function FinanceStatement({
   const entries = new Map(ledger.entries.map((entry) => [entry.id, entry]));
   const accounts = new Map(ledger.accounts.map((account) => [account.id, account.name]));
   const account = ledger.accounts.find((item) => item.id === accountId);
+  const movementOrder = 3;
   const movements = ledger.settlements
     .filter(
       (item) =>
@@ -558,6 +560,7 @@ export function FinanceStatement({
       const entry = entries.get(item.entry_id);
       return {
         id: item.id,
+        order: movementOrder,
         date: item.settled_on,
         description: entry?.description ?? "Lançamento",
         category: entry?.category ?? "",
@@ -569,6 +572,7 @@ export function FinanceStatement({
     if (!accountId || transfer.from_account === accountId)
       movements.push({
         id: transfer.id + "-out",
+        order: movementOrder,
         date: transfer.transferred_on,
         description: "Transferência · " + transfer.description,
         category: isRdc(account?.name) ? "Resgate RDC" : "Transferência",
@@ -578,6 +582,7 @@ export function FinanceStatement({
     if (!accountId || transfer.to_account === accountId)
       movements.push({
         id: transfer.id + "-in",
+        order: movementOrder,
         date: transfer.transferred_on,
         description: "Transferência · " + transfer.description,
         category: isRdc(account?.name) ? "Aplicação RDC" : "Transferência",
@@ -585,8 +590,11 @@ export function FinanceStatement({
         amount: transfer.amount_cents,
       });
   }
-  // Oldest first, like a ledger, so the running column reads top to bottom.
-  movements.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  const adjustments = statementAdjustments(account ? [account] : ledger.accounts, ledger, month);
+  const adjustmentTotal = adjustments.reduce((sum, item) => sum + item.amount, 0);
+  const lines = [...movements, ...adjustments].sort(
+    (left, right) => left.date.localeCompare(right.date) || left.order - right.order || left.id.localeCompare(right.id),
+  );
   const previousDay = format(addDays(parseISO(month + "-01"), -1), "yyyy-MM-dd");
   const opening = account
     ? financeAccountBalance(
@@ -599,6 +607,7 @@ export function FinanceStatement({
     : 0;
   const credits = movements.reduce((sum, item) => sum + Math.max(item.amount, 0), 0);
   const debits = movements.reduce((sum, item) => sum + Math.min(item.amount, 0), 0);
+  const finalBalance = opening + credits + debits + adjustmentTotal;
   let running = opening;
   const columns = [
     { label: "Data" },
@@ -607,6 +616,7 @@ export function FinanceStatement({
     ...(accountId ? [] : [{ label: "Conta" }]),
     { label: "Entrada", align: "right" as const },
     { label: "Saída", align: "right" as const },
+    ...(adjustments.length ? [{ label: "Ajuste", align: "right" as const }] : []),
     { label: account ? "Saldo" : "Acumulado no mês", align: "right" as const },
   ];
   const content = (
@@ -626,13 +636,14 @@ export function FinanceStatement({
           onClick={() =>
             saveCsv(
               financeCsv([
-                ["Data", "Descrição", "Categoria", "Conta", "Valor (R$)"],
-                ...movements.map((item) => [
+                ["Data", "Descrição", "Categoria", "Conta", "Valor (R$)", "Ajuste de saldo (R$)"],
+                ...lines.map((item) => [
                   displayDate(item.date),
                   item.description,
                   item.category,
                   item.account,
-                  (item.amount / 100).toFixed(2).replace(".", ","),
+                  item.order === movementOrder ? (item.amount / 100).toFixed(2).replace(".", ",") : "",
+                  item.order !== movementOrder ? (item.amount / 100).toFixed(2).replace(".", ",") : "",
                 ]),
               ]),
               `extrato-${month}.csv`,
@@ -650,7 +661,7 @@ export function FinanceStatement({
                   label: "Saldo inicial",
                   value: currency(opening),
                   tone: "neutral" as const,
-                  summary: `Saldo da conta no fim do mês anterior: abertura da conta mais todas as baixas e transferências até ${displayDate(previousDay)}.`,
+                  summary: `Saldo até ${displayDate(previousDay)}, incluindo baixas, transferências e ajustes anteriores.`,
                 },
               ]
             : []),
@@ -701,37 +712,46 @@ export function FinanceStatement({
           account
             ? {
                 label: "Saldo final",
-                value: currency(opening + credits + debits),
+                value: currency(finalBalance),
                 tone: "balance",
-                summary: `Saldo inicial ${currency(opening)} + entradas ${currency(credits)} − saídas ${currency(-debits)}.`,
+                summary: `Saldo inicial ${currency(opening)} + entradas ${currency(credits)} − saídas ${currency(-debits)}. Ajustes de saldo: ${currency(adjustmentTotal)}.`,
               }
             : {
-                label: "Resultado do mês",
-                value: currency(credits + debits),
+                label: "Variação no mês",
+                value: currency(finalBalance),
                 tone: "balance",
-                summary: `Entradas ${currency(credits)} − saídas ${currency(-debits)} em todas as contas.`,
+                summary: `Entradas ${currency(credits)} − saídas ${currency(-debits)}. Ajustes de saldo: ${currency(adjustmentTotal)}.`,
               },
         ]}
       />
-      {movements.length ? (
+      {adjustments.length > 0 && (
+        <p className="rounded-lg border bg-muted/30 p-3 text-sm">
+          Ajustes de saldo no mês: <strong>{currency(adjustmentTotal)}</strong>. Já incluídos no saldo, sem alterar receitas e despesas.
+        </p>
+      )}
+      {lines.length ? (
         <Sheet
           label="Extrato de movimentações"
           columns={columns}
           footer={
             <tr>
               <td className="fin-sheet-gutter">Σ</td>
-              <td colSpan={accountId ? 3 : 4}>Totais do mês</td>
+              <td>Totais do mês</td>
+              <td />
+              <td />
+              {!accountId && <td />}
               <td className="text-right">
                 <Amount cents={credits} abs />
               </td>
               <td className="text-right">
                 <Amount cents={debits} abs />
               </td>
-              <td className="text-right">{currency(opening + credits + debits)}</td>
+              {adjustments.length > 0 && <td className="text-right">{currency(adjustmentTotal)}</td>}
+              <td className="text-right">{currency(finalBalance)}</td>
             </tr>
           }
         >
-          {movements.map((item, index) => {
+          {lines.map((item, index) => {
             running += item.amount;
             return (
               <tr key={item.id}>
@@ -741,11 +761,16 @@ export function FinanceStatement({
                 <td className="whitespace-nowrap text-muted-foreground">{item.category}</td>
                 {!accountId && <td className="whitespace-nowrap">{item.account}</td>}
                 <td className="whitespace-nowrap text-right">
-                  {item.amount > 0 && <Amount cents={item.amount} abs />}
+                  {item.order === movementOrder && item.amount > 0 && <Amount cents={item.amount} abs />}
                 </td>
                 <td className="whitespace-nowrap text-right">
-                  {item.amount < 0 && <Amount cents={item.amount} abs />}
+                  {item.order === movementOrder && item.amount < 0 && <Amount cents={item.amount} abs />}
                 </td>
+                {adjustments.length > 0 && (
+                  <td className="whitespace-nowrap text-right font-medium text-primary">
+                    {item.order !== movementOrder && currency(item.amount)}
+                  </td>
+                )}
                 <td
                   className={`whitespace-nowrap text-right font-medium ${running < 0 ? "text-destructive" : ""}`}
                 >
@@ -757,8 +782,7 @@ export function FinanceStatement({
         </Sheet>
       ) : (
         <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-          Nenhuma baixa ou transferência neste mês. As movimentações aparecem aqui quando um
-          lançamento recebe baixa nesta conta.
+          Nenhuma baixa, transferência ou ajuste neste mês.
         </p>
       )}
     </div>
@@ -776,6 +800,7 @@ const entityNames: Record<string, string> = {
   office_finance_entries: "Lançamento",
   office_finance_settlements: "Baixa",
   office_finance_accounts: "Conta",
+  office_finance_balance_adjustments: "Ajuste de saldo",
   office_finance_registers: "Cadastro",
   office_finance_agreements: "Proposta ou contrato",
   office_finance_transfers: "Transferência",
@@ -802,6 +827,14 @@ export function FinanceHistoryPanel({
   ]);
   for (const settlement of ledger.settlements)
     descriptions.set(settlement.id, descriptions.get(settlement.entry_id) ?? "Baixa financeira");
+  const reversals = new Map<string, string>();
+  for (const account of ledger.accounts) {
+    for (const item of account.adjustments ?? []) {
+      const label = item.kind === "opening" ? "Saldo inicial" : "Entrada manual";
+      descriptions.set(item.id, `${account.name} · ${label} em ${displayDate(item.effective_on)} · ${currency(item.amount_cents)} · ${item.reason}`);
+      if (item.reversal_reason) reversals.set(item.id, item.reversal_reason);
+    }
+  }
   const query = useQuery({
     queryKey: ["office-finance", userId, "history"],
     queryFn: () =>
@@ -813,7 +846,7 @@ export function FinanceHistoryPanel({
   const [search, setSearch] = useState("");
   const rows = (query.data ?? [])
     .filter((item) =>
-      (entityNames[item.entity_type] ?? item.entity_type)
+      [entityNames[item.entity_type] ?? item.entity_type, descriptions.get(item.entity_id)].join(" ")
         .toLocaleLowerCase("pt-BR")
         .includes(search.toLocaleLowerCase("pt-BR")),
     )
@@ -845,7 +878,7 @@ export function FinanceHistoryPanel({
                 ? "Criação"
                 : item.action === "DELETE"
                   ? "Exclusão"
-                  : "Alteração"}
+                  : item.entity_type === "office_finance_balance_adjustments" ? "Estorno" : "Alteração"}
             </p>
             <p>
               {new Intl.DateTimeFormat("pt-BR", {
@@ -856,6 +889,7 @@ export function FinanceHistoryPanel({
             </p>
             <p className="break-all text-xs text-muted-foreground">
               {descriptions.get(item.entity_id) ?? "Registro financeiro"} ·{" "}
+              {item.action === "UPDATE" && reversals.has(item.entity_id) && <>Motivo do estorno: {reversals.get(item.entity_id)} · </>}
               {users.get(item.created_by) ?? "Administrador"}
             </p>
           </li>

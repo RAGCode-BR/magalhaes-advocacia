@@ -1,4 +1,5 @@
 import { testBankComposition } from "./test-bank-composition-db.mjs";
+import { testManualBalances } from "./test-manual-balances-db.mjs";
 import { testBankSettleExisting } from "./test-bank-settle-existing-db.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -168,6 +169,7 @@ try {
     "20261211100000_sicoob_statement_snapshot.sql",
     "20261215120000_finance_card_payment_methods.sql",
     "20261215130000_finance_manual_card_fee.sql",
+    "20261217220000_finance_manual_balances.sql",
   ]) {
     await owner.query(await readFile(join(root, "supabase/migrations", filename), "utf8"));
   }
@@ -829,6 +831,7 @@ try {
   );
   await testBankSettleExisting({owner,admin,other,outsider});
   await testBankComposition({owner,admin,outsider});
+  await testManualBalances({admin, owner, other, outsider});
   console.log(
     "Finance SQL passed: migrations, RLS, retries, overpayment, concurrent operations, quote conversion, recurrence, transfers, services, orders, purchases and history.",
   );

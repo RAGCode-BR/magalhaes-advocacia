@@ -275,12 +275,28 @@ export function financeTotals(
   return { ...totals, balance: totals.income - totals.expense };
 }
 
+export type BalanceAdjustment = {
+  id: string;
+  account_id: string;
+  kind: "opening" | "credit";
+  effective_on: string;
+  amount_cents: number;
+  reason: string;
+  created_at: string;
+  created_by: string;
+  reversed_at: string | null;
+  reversed_by: string | null;
+  reversal_reason: string | null;
+};
+
 export type FinanceAccount = {
   id: string;
   name: string;
   opening_cents: number;
   opening_date: string;
   active: boolean;
+  can_adjust?: boolean;
+  adjustments?: BalanceAdjustment[];
 };
 export type FinanceRegister = {
   id: string;
@@ -423,24 +439,88 @@ export function financeAccountBalance(
 ) {
   if (until < account.opening_date) return 0;
   const kinds = new Map(entries.map((entry) => [entry.id, entry.kind]));
+  const active = (account.adjustments ?? []).filter(item =>
+    !item.reversed_at && item.effective_on <= until && item.effective_on >= account.opening_date,
+  );
+  let start = account.opening_date;
   let balance = Number(account.opening_cents);
+  for (const item of active) {
+    if (item.kind === "opening" && item.effective_on >= start) {
+      start = item.effective_on;
+      balance = item.amount_cents;
+    }
+  }
+  for (const item of active) {
+    if (item.kind === "credit" && item.effective_on >= start) balance += item.amount_cents;
+  }
   for (const settlement of settlements) {
     if (
       settlement.account_id !== account.id ||
       settlement.reversed_at ||
       settlement.settled_on > until ||
-      settlement.settled_on < account.opening_date
+      settlement.settled_on < start
     )
       continue;
     const kind = kinds.get(settlement.entry_id);
     if (kind) balance += (kind === "income" ? 1 : -1) * settlement.amount_cents;
   }
   for (const transfer of transfers) {
-    if (transfer.transferred_on > until || transfer.transferred_on < account.opening_date) continue;
+    if (transfer.transferred_on > until || transfer.transferred_on < start) continue;
     if (transfer.from_account === account.id) balance -= transfer.amount_cents;
     if (transfer.to_account === account.id) balance += transfer.amount_cents;
   }
   return balance;
+}
+
+export function financeAdjustmentAmount(value: string, kind: BalanceAdjustment["kind"]) {
+  const match = /^(?:R\$\s*)?(-?)(\d{1,3}(?:\.\d{3})+|\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
+  if (!match) return null;
+  const cents = Number(match[2].replaceAll(".", "")) * 100 + Number((match[3] ?? "").padEnd(2,"0"));
+  if (!Number.isSafeInteger(cents) || cents > 900000000000 || (kind === "credit" && (match[1] || !cents))) return null;
+  return match[1] ? -cents : cents;
+}
+
+type AccountLedger = { entries: FinanceEntry[]; settlements: FinanceSettlement[]; transfers: FinanceTransfer[] };
+
+export function balanceBeforeOpening(account: FinanceAccount, ledger: AccountLedger, date: string) {
+  if (date === account.opening_date) return Number(account.opening_cents);
+  return financeAccountBalance(account, ledger.entries, ledger.settlements, ledger.transfers,
+    format(addDays(parseISO(date), -1), "yyyy-MM-dd"));
+}
+
+export function adjustmentPreview(account: FinanceAccount, ledger: AccountLedger, date: string,
+  kind: BalanceAdjustment["kind"], cents: number, today: string) {
+  const current = financeAccountBalance(account, ledger.entries, ledger.settlements, ledger.transfers, today);
+  const before = kind === "opening" ? balanceBeforeOpening(account, ledger, date)
+    : financeAccountBalance(account, ledger.entries, ledger.settlements, ledger.transfers, date);
+  const delta = kind === "opening" ? cents - before : cents;
+  const nextOpening = account.adjustments?.filter(item =>
+    !item.reversed_at && item.kind === "opening" && item.effective_on > date && item.effective_on <= today,
+  ).map(item => item.effective_on).sort()[0];
+  return { before, delta, after: before + delta, current, projected: nextOpening ? current : current + delta, nextOpening };
+}
+
+export function statementAdjustments(accounts: FinanceAccount[], ledger: AccountLedger, month: string) {
+  return accounts.flatMap(account => {
+    const rows = [];
+    if (account.opening_date.startsWith(month) && Number(account.opening_cents) !== 0) {
+      rows.push({
+        id: account.id, date: account.opening_date, account: account.name, order: 0,
+        description: "Saldo de abertura da conta", category: "Abertura", amount: Number(account.opening_cents),
+      });
+    }
+    for (const item of account.adjustments ?? []) {
+      if (item.reversed_at || !item.effective_on.startsWith(month)) continue;
+      const opening = item.kind === "opening";
+      const before = opening ? balanceBeforeOpening(account, ledger, item.effective_on) : 0;
+      rows.push({
+        id: item.id, date: item.effective_on, account: account.name, order: opening ? 1 : 2,
+        description: item.reason, category: opening ? "Ajuste de saldo inicial" : "Entrada manual",
+        amount: item.amount_cents - before,
+      });
+    }
+    return rows;
+  });
 }
 
 export function financeCsv(rows: unknown[][]) {

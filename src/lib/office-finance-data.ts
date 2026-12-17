@@ -78,7 +78,10 @@ export async function loadOfficeFinance() {
       financeRows<FinanceEntry>("office_finance_entries"),
       financeRows<FinanceSettlement>("office_finance_settlements"),
       financeRows<DocumentInfo>("office_finance_documents", "id,entry_id,filename"),
-      financeRows<FinanceAccount>("office_finance_accounts"),
+      financeRpc("office_finance_balance_state", {}).then((accounts) => {
+        if (!Array.isArray(accounts)) throw new Error("Não foi possível consultar os saldos das contas.");
+        return accounts as FinanceAccount[];
+      }),
       financeRows<FinanceRegister>("office_finance_registers"),
       financeRows<FinanceAgreement>("office_finance_agreements"),
       financeRows<FinanceTransfer>("office_finance_transfers"),

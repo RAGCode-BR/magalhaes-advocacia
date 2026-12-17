@@ -1890,6 +1890,22 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-ajustes-conta": () => (
+    <PreviewGrid label="Ajuste de saldo em conta manual">
+      <div className="mx-auto w-full max-w-xs space-y-2 rounded-xl border bg-background p-4 text-xs tabular-nums">
+        <strong>Ações da conta</strong>
+        <div className="rounded-lg border">
+          <p className="px-3 py-2">Editar saldo inicial</p>
+          <p className="bg-primary/10 px-3 py-2 font-medium text-primary">Registrar entrada manual</p>
+        </div>
+        <p className="flex flex-wrap justify-between gap-1"><span>Saldo no dia</span><span>−R$ 80,00</span></p>
+        <p className="flex flex-wrap justify-between gap-1"><span>Entrada manual</span><span>R$ 200,00</span></p>
+        <p className="flex flex-wrap justify-between gap-1 border-t pt-2 font-semibold text-primary">
+          <span>Saldo após entrada</span><span>R$ 120,00</span>
+        </p>
+      </div>
+    </PreviewGrid>
+  ),
   "magalhaes-tarifa-maquininha": () => (
     <PreviewGrid label="Tarifa da maquininha e valor líquido da baixa">
       <div className="mx-auto w-full max-w-xs space-y-2 rounded-xl border bg-background p-4 text-xs tabular-nums">

@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-ajustes-conta"
   | "magalhaes-tarifa-maquininha"
   | "magalhaes-baixa-cartoes"
   | "magalhaes-extrato-id-substituido"
@@ -115,6 +116,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-ajustes-conta-2026-12-17",
+    title: "Saldo inicial e entradas manuais",
+    date: "2026-12-17",
+    preview: "magalhaes-ajustes-conta",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["Em Contas e extratos, escolha uma conta manual e abra Ações da conta. Defina o saldo inicial de uma data ou some uma entrada ao saldo. Confira a prévia antes de salvar. Os ajustes ficam separados das receitas e despesas e podem ser estornados em Ajustes da conta."],
+  },
   {
     id: "magalhaes-tarifa-maquininha-2026-12-15",
     title: "Tarifa da maquininha no recebimento",
