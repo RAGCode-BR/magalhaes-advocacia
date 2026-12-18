@@ -1,5 +1,6 @@
 import type { jsPDF as JsPdf } from "jspdf";
 import goldLogoUrl from "@/assets/magalhaes-logo-gold.png";
+import { firm, signer, firmAddress, firmContact } from "./finance-letterhead";
 import {
   proposalClients,
   proposalFeeCaption,
@@ -22,13 +23,7 @@ const paper: Rgb = [251, 246, 240];
 const hairline: Rgb = [231, 217, 211];
 
 const page = { width: 210, height: 297, margin: 22, top: 50, bottom: 24 };
-const firm = "Magalhães Advocacia & Assessoria Jurídica";
-const signer = "Ana Paula Magalhães · OAB/MT nº 37.449";
-const firmRows = [
-  signer,
-  "Rua Belo Horizonte, nº 27-N, Centro, Juara/MT, CEP 78575-000",
-  "(66) 9 9937-6816  |  advocacia@anapaulaadv.com",
-];
+const firmRows = [signer, firmAddress, firmContact];
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const brl = (cents: number) => money.format(cents / 100);
 const date = (iso: string) => iso.split("-").reverse().join("/");

@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-recibos"
   | "magalhaes-ajustes-conta"
   | "magalhaes-tarifa-maquininha"
   | "magalhaes-baixa-cartoes"
@@ -116,6 +117,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-recibos-2026-12-18",
+    title: "Recibos de pagamento em PDF",
+    date: "2026-12-18",
+    preview: "magalhaes-recibos",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["Em Contas a receber, clique em Recibo e escolha o pagamento. Confira a prévia para baixar, imprimir ou compartilhar o PDF em dispositivos compatíveis. Você também pode emitir o recibo pelo histórico de baixas."],
+  },
   {
     id: "magalhaes-ajustes-conta-2026-12-17",
     title: "Saldo inicial e entradas manuais",

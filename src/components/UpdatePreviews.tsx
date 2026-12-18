@@ -45,6 +45,7 @@ import {
 import { APP_UPDATES, type UpdatePreviewKind } from "@/lib/app-updates";
 import { CalendarTaskPin } from "@/components/CalendarTaskPin";
 import businessMentoringLogo from "@/assets/magalhaes-logo.png";
+import goldLogo from "@/assets/magalhaes-logo-gold.png";
 
 function ClientCalendarReferencesPreview() {
   return <PreviewGrid label="Prévia do calendário dos clientes e referências por tópico">
@@ -1890,6 +1891,26 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-recibos": () => (
+    <PreviewGrid label="Prévia do recibo de pagamento">
+      <div className="mx-auto w-full max-w-60 overflow-hidden rounded border bg-white text-[#51161D] shadow-sm">
+        <div className="border-b-2 border-[#D9B672] bg-[#51161D] p-2">
+          <img src={goldLogo} alt="Magalhães" className="mx-auto h-9" />
+        </div>
+        <div className="space-y-2 p-3 text-[11px]">
+          <p className="font-serif text-lg">Recibo de pagamento</p>
+          <div className="border-l-2 border-[#D9B672] bg-[#FBF6EE] px-2 py-1">
+            <p className="uppercase tracking-wider">Valor pago</p>
+            <strong className="text-base">R$ 850,00</strong>
+          </div>
+          <p>Parcela 1 de 3 · Pix</p>
+          <div className="flex items-center justify-center gap-1 rounded-full bg-[#51161D] p-1 text-white">
+            <FileDown className="size-3" /> Baixar PDF
+          </div>
+        </div>
+      </div>
+    </PreviewGrid>
+  ),
   "magalhaes-ajustes-conta": () => (
     <PreviewGrid label="Ajuste de saldo em conta manual">
       <div className="mx-auto w-full max-w-xs space-y-2 rounded-xl border bg-background p-4 text-xs tabular-nums">

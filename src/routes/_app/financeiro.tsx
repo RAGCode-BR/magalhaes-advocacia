@@ -1,7 +1,7 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Plus, Paperclip } from "lucide-react";
+import { Plus, Paperclip, ReceiptText } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { useClients, useTasks } from "@/hooks/use-data";
@@ -10,6 +10,8 @@ import { OPEN_OVERLAY_SELECTOR } from "@/lib/keyboard-screen-nav";
 import { FinanceReconciliation } from "@/components/finance/FinanceReconciliation";
 import { FinanceAttachments } from "@/components/finance/FinanceAttachments";
 import { ManualSettlementForm, type ManualSettlement } from "@/components/finance/ManualSettlementForm";
+import { PaymentReceiptDialog, type ReceiptRequest } from "@/components/finance/PaymentReceiptDialog";
+import { canIssueReceipt } from "@/lib/finance-receipt";
 import { ClientPicker } from "@/components/ClientPicker";
 import { SuggestInput } from "@/components/SuggestInput";
 import { Button } from "@/components/ui/button";
@@ -191,6 +193,7 @@ function FinancePage({ userId }: { userId: string }) {
   const [reopenAction, setReopenAction] = useState<FinanceAction | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [attachmentId, setAttachmentId] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<ReceiptRequest | null>(null);
 
   const entries = ledger.data?.entries ?? [];
   const settlements = ledger.data?.settlements ?? [];
@@ -684,6 +687,15 @@ function FinancePage({ userId }: { userId: string }) {
                         >
                           Detalhes
                         </Button>
+                        {entry.kind === "income" && !entry.cancelled_at && entry.settled_cents > 0 && (
+                          <Button variant="outline" size="sm" className="h-7 px-2 text-xs"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setReceipt({ entryId: entry.id });
+                            }}>
+                            <ReceiptText className="size-3" /> Recibo
+                          </Button>
+                        )}
                         {(entry.cancelled_at || entry.settled_cents > 0) && (
                           <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={event=>{
                             event.stopPropagation();
@@ -808,6 +820,7 @@ function FinancePage({ userId }: { userId: string }) {
         <EntryDetails
           key={selected.id}
           entry={selected}
+          issueReceipt={paymentId => setReceipt({ entryId: selected.id, paymentId })}
           documents={documents.filter((doc) => doc.entry_id === selected.id)}
           settlements={settlements.filter((item) => item.entry_id === selected.id)}
           accounts={ledger.data?.accounts ?? []}
@@ -816,6 +829,9 @@ function FinancePage({ userId }: { userId: string }) {
           close={() => setSelectedId(null)}
           refresh={refresh}
         />
+      )}
+      {receipt && (
+        <PaymentReceiptDialog request={receipt} clients={clients} close={() => setReceipt(null)} />
       )}
     </section>
   );
@@ -1082,6 +1098,7 @@ function EntryDialog({ draft, clients, tasks, registers, today, close, refresh }
 
 function EntryDetails({
   entry,
+  issueReceipt,
   documents,
   settlements,
   accounts,
@@ -1091,6 +1108,7 @@ function EntryDetails({
   refresh,
 }: {
   entry: FinanceEntry;
+  issueReceipt: (paymentId: string) => void;
   documents: DocumentInfo[];
   settlements: FinanceSettlement[];
   accounts: FinanceAccount[];
@@ -1223,7 +1241,7 @@ function EntryDetails({
               {[...settlements]
                 .sort((a, b) => b.settled_on.localeCompare(a.settled_on))
                 .map((item) => (
-                  <li key={item.id}>
+                  <li key={item.id} className="border-b py-2 last:border-0">
                     {displayDate(item.settled_on)} · {item.fee_cents ? "Líquido " : ""}{currency(item.amount_cents)}
                     {item.payment_method && <> · {financePaymentLabels[item.payment_method]}</>}
                     <span className="ml-2 text-muted-foreground">
@@ -1247,27 +1265,33 @@ function EntryDetails({
                     {item.reversed_at ? (
                       <p className="text-muted-foreground">Estornado · {item.reversal_reason}</p>
                     ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="ml-2"
-                        disabled={settle.isPending}
-                        onClick={() =>
-                          setAction({
-                            title: "Estornar baixa",
-                            needsReason: true,
-                            explanation:
-                              "O valor voltará ao saldo em aberto e será retirado do caixa e do saldo da conta.",
-                            run: (reason) =>
-                              financeRpc("office_finance_reverse_settlement", {
-                                target: item.id,
-                                reason,
-                              }),
-                          })
-                        }
-                      >
-                        Estornar
-                      </Button>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {canIssueReceipt(entry, item, today) && (
+                          <Button size="sm" disabled={settle.isPending} onClick={() => issueReceipt(item.id)}>
+                            <ReceiptText /> Emitir recibo
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={settle.isPending}
+                          onClick={() =>
+                            setAction({
+                              title: "Estornar baixa",
+                              needsReason: true,
+                              explanation:
+                                "O valor voltará ao saldo em aberto e será retirado do caixa e do saldo da conta.",
+                              run: (reason) =>
+                                financeRpc("office_finance_reverse_settlement", {
+                                  target: item.id,
+                                  reason,
+                                }),
+                            })
+                          }
+                        >
+                          Estornar
+                        </Button>
+                      </div>
                     )}
                   </li>
                 ))}
