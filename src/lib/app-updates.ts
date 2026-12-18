@@ -1,5 +1,6 @@
 export type UpdateWorkspace = "marketing" | "consultoria";
 export type UpdatePreviewKind =
+  | "magalhaes-acoes-lancamentos"
   | "magalhaes-recibos"
   | "magalhaes-ajustes-conta"
   | "magalhaes-tarifa-maquininha"
@@ -117,6 +118,15 @@ export type AppUpdate = {
 // Keep newest first. The first visible entry determines the update notice and
 // acknowledgement key, so a release is registered once, not in several screens.
 export const APP_UPDATES: readonly AppUpdate[] = [
+  {
+    id: "magalhaes-acoes-lancamentos-2026-12-18",
+    title: "Ações dos lançamentos em uma linha",
+    date: "2026-12-18",
+    preview: "magalhaes-acoes-lancamentos",
+    audience: "admin",
+    workspaces: ["consultoria"],
+    details: ["Na coluna Ações, use o olho para ver detalhes, o clipe para abrir anexos e a seta para reabrir o lançamento. O botão Recibo aparece nas receitas com pagamento."],
+  },
   {
     id: "magalhaes-recibos-2026-12-18",
     title: "Recibos de pagamento em PDF",

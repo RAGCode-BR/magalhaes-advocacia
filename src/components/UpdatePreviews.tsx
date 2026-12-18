@@ -25,6 +25,7 @@ import {
   Pin,
   Pencil,
   Eye,
+  ReceiptText,
   Lock,
   Plus,
   RefreshCw,
@@ -1891,6 +1892,21 @@ function MagalhaesQuoteProposalCrmPreview() {
   );
 }
 const UPDATE_PREVIEWS: Record<UpdatePreviewKind, () => ReactNode> = {
+  "magalhaes-acoes-lancamentos": () => (
+    <PreviewGrid label="Ações de um lançamento recebido">
+      <div className="mx-auto w-full max-w-60 rounded-xl border bg-card text-xs">
+        <p className="rounded-t-xl border-b bg-muted/50 px-3 py-2 font-medium">Ações</p>
+        <div className="flex items-center justify-between gap-1 px-3 py-3 text-muted-foreground">
+          <Eye className="size-4" />
+          <span className="flex items-center gap-1"><Paperclip className="size-4" />2</span>
+          <span className="flex items-center gap-1 rounded-lg bg-primary/10 p-2 font-semibold text-primary">
+            <ReceiptText className="size-4" /> Recibo
+          </span>
+          <RotateCcw className="size-4" />
+        </div>
+      </div>
+    </PreviewGrid>
+  ),
   "magalhaes-recibos": () => (
     <PreviewGrid label="Prévia do recibo de pagamento">
       <div className="mx-auto w-full max-w-60 overflow-hidden rounded border bg-white text-[#51161D] shadow-sm">

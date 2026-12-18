@@ -1,7 +1,7 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Plus, Paperclip, ReceiptText } from "lucide-react";
+import { Eye, Plus, Paperclip, ReceiptText, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { useClients, useTasks } from "@/hooks/use-data";
@@ -597,7 +597,7 @@ function FinancePage({ userId }: { userId: string }) {
                   { label: "Valor", align: "right" },
                   { label: "Em aberto", align: "right" },
                   { label: "Situação" },
-                  { label: "" },
+                  { label: "Ações", className: "fin-actions-column" },
                 ]}
                 footer={
                   <tr>
@@ -624,6 +624,8 @@ function FinancePage({ userId }: { userId: string }) {
               >
                 {rows.map((entry, index) => {
                   const situation = financeStatus(entry, today);
+                  const fileCount = documents.filter((doc) => doc.entry_id === entry.id).length;
+                  const fileLabel = `Anexos (${fileCount})`;
                   return (
                     <tr
                       key={entry.id}
@@ -678,47 +680,37 @@ function FinancePage({ userId }: { userId: string }) {
                       <td>
                         <StatusChip status={situation} />
                       </td>
-                      <td>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-xs"
-                          onClick={() => setSelectedId(entry.id)}
-                        >
-                          Detalhes
-                        </Button>
-                        {entry.kind === "income" && !entry.cancelled_at && entry.settled_cents > 0 && (
-                          <Button variant="outline" size="sm" className="h-7 px-2 text-xs"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setReceipt({ entryId: entry.id });
-                            }}>
-                            <ReceiptText className="size-3" /> Recibo
+                      <td className="fin-actions-cell" onClick={(event) => event.stopPropagation()}>
+                        <div className="fin-entry-actions" role="group" aria-label={`Ações de ${entry.description}`}>
+                          <Button variant="ghost" size="icon" title="Detalhes" aria-label="Detalhes"
+                            onClick={() => setSelectedId(entry.id)}>
+                            <Eye />
                           </Button>
-                        )}
-                        {(entry.cancelled_at || entry.settled_cents > 0) && (
-                          <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={event=>{
-                            event.stopPropagation();
-                            setReopenAction({
-                              title: "Reabrir lançamento", confirmLabel: "Reabrir", needsReason: true,
-                              explanation: `Reabrir “${entry.description}”, de ${currency(entry.amount_cents)}. As baixas ativas serão estornadas no financeiro e o valor voltará a ficar em aberto. Informe o motivo para registrar no histórico.`,
-                              successMessage: "Lançamento reaberto.",
-                              run: reason=>financeRpc("office_finance_reopen_entry",{target:entry.id,expected_updated_at:entry.updated_at,reason}),
-                            });
-                          }}>Reabrir lançamento</Button>
-                        )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-7 px-2 text-xs"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setAttachmentId(entry.id);
-                          }}
-                        >
-                          <Paperclip className="mr-1 h-3 w-3" />
-                          Anexos ({documents.filter((doc) => doc.entry_id === entry.id).length})
-                        </Button>
+                          <Button variant="ghost" size="icon" title={fileLabel} aria-label={fileLabel}
+                            className="gap-1 text-xs tabular-nums" onClick={() => setAttachmentId(entry.id)}>
+                            <Paperclip />
+                            {fileCount > 0 && <span>{fileCount > 99 ? "99+" : fileCount}</span>}
+                          </Button>
+                          {entry.kind === "income" && !entry.cancelled_at && entry.settled_cents > 0 && (
+                            <Button variant="ghost" size="sm" title="Emitir recibo"
+                              className="gap-1 bg-primary/10 px-1 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground"
+                              onClick={() => setReceipt({ entryId: entry.id })}>
+                              <ReceiptText /> Recibo
+                            </Button>
+                          )}
+                          {(entry.cancelled_at || entry.settled_cents > 0) && (
+                            <Button variant="ghost" size="icon" title="Reabrir lançamento" aria-label="Reabrir lançamento"
+                              className="col-start-4 hover:bg-destructive/10 hover:text-destructive"
+                              onClick={() => setReopenAction({
+                                title: "Reabrir lançamento", confirmLabel: "Reabrir", needsReason: true,
+                                explanation: `Reabrir “${entry.description}”, de ${currency(entry.amount_cents)}. As baixas ativas serão estornadas no financeiro e o valor voltará a ficar em aberto. Informe o motivo para registrar no histórico.`,
+                                successMessage: "Lançamento reaberto.",
+                                run: reason => financeRpc("office_finance_reopen_entry", { target: entry.id, expected_updated_at: entry.updated_at, reason }),
+                              })}>
+                              <RotateCcw />
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
